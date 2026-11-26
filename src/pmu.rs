@@ -203,13 +203,18 @@ impl PerfCounter {
         };
         if fd < 0 {
             let err = std::io::Error::last_os_error();
+            let exe = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .unwrap_or_else(|| "amd-pcm-memory".into());
             let hint = match err.raw_os_error() {
-                Some(libc::EACCES) | Some(libc::EPERM) => {
-                    " — run as root, or `sudo setcap cap_perfmon+ep $(which amd-pcm-memory)`, or lower /proc/sys/kernel/perf_event_paranoid"
-                }
-                Some(libc::ENOENT) | Some(libc::EINVAL) => " — event not supported by this PMU",
-                Some(libc::EBUSY) => " — counters busy (another profiler is using them)",
-                _ => "",
+                Some(libc::EACCES) | Some(libc::EPERM) => format!(
+                    " — run as root, or `sudo setcap cap_perfmon+ep $(which {exe})`, or lower /proc/sys/kernel/perf_event_paranoid \
+                     (inside a container the host must allow perf_event_open)"
+                ),
+                Some(libc::ENOENT) | Some(libc::EINVAL) => " — event not supported by this PMU".into(),
+                Some(libc::EBUSY) => " — counters busy (another profiler is using them)".into(),
+                _ => String::new(),
             };
             bail!("perf_event_open(type={type_id}, config={config:#x}, cpu={cpu}) failed: {err}{hint}");
         }
