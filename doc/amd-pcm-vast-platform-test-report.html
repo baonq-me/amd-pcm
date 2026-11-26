@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>amd-pcm Vast Tests</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#666;--line:#e3e3e0;--ok:#008a17;--bad:#c0392b;--warn:#b25e00;--s1:#257de0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121212;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2d2d2d;--ok:#0aac23;--bad:#eb6263;--warn:#d29922;--s1:#338ced}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121212;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2d2d2d;--ok:#0aac23;--bad:#eb6263;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}.wrap{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:25px;margin:0}h2{font-size:18px;margin:28px 0 10px}.mute{color:var(--mute)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:14px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.kpi .v{font-size:22px;font-weight:650;display:block}.kpi .k{font-size:12.5px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute)}.tw{overflow-x:auto}
+.y{color:var(--ok);font-weight:600}.n{color:var(--bad);font-weight:600}.w{color:var(--warn);font-weight:600}code{font-family:ui-monospace,monospace;font-size:13px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}
+.tl{border-left:2px solid var(--line);margin-left:8px;padding-left:16px}.tl div{position:relative;margin:0 0 10px}.tl div:before{content:"";position:absolute;left:-23px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--s1)}
+</style></head><body><div class="wrap">
+<h1>amd-pcm — cross-platform tests on Vast</h1><div class="mute">Goal: validate amd-pcm on Zen 2, Zen 4 and Zen 5 using cheap rented AMD machines · 2026-11-26</div>
+<div class="kpis">
+<div class="kpi"><span class="k">Machines rented</span><span class="v">3 containers + 6 VMs</span><span class="k">all destroyed, 0 still running</span></div>
+<div class="kpi"><span class="k">Cost</span><span class="v">≈ $0.24</span><span class="k">credit $74.72 → $74.48</span></div>
+<div class="kpi"><span class="k">Zen generation detected</span><span class="v y">2 / 2</span><span class="k">Zen 4 0x19/0x61, Zen 5 0x1a/0x44</span></div>
+<div class="kpi"><span class="k">Counters readable</span><span class="v n">0 / 3</span><span class="k">blocked by the hosts' policy</span></div>
+<div class="kpi"><span class="k">Bugs found and fixed</span><span class="v">2</span><span class="k">pushed, 25 tests pass</span></div>
+</div>
+<h2>1. Container instances: what each host allows</h2>
+<div class="card tw"><table><tr><th>Check</th><th>EPYC 7452 (Zen 2)</th><th>Ryzen 5 7600 (Zen 4)</th><th>Ryzen 9 9950X (Zen 5)</th><th>Needed</th></tr>
+<tr><td>Generation detection</td><td class="w">not run</td><td class="y">Zen 4 ✓</td><td class="y">Zen 5 ✓</td><td>—</td></tr>
+<tr><td><code>perf_event_paranoid</code></td><td class="n">4</td><td class="n">4</td><td class="n">4</td><td>≤ 0 or CAP_PERFMON</td></tr>
+<tr><td>CAP_PERFMON / SYS_ADMIN</td><td class="n">no</td><td class="n">no</td><td class="n">no</td><td>yes</td></tr>
+<tr><td>Memory PMU</td><td class="n">no amd_df</td><td class="n">no amd_umc</td><td class="n">no amd_umc</td><td>amd_uncore loaded on host</td></tr>
+<tr><td>L3 PMU (<code>amd_l3</code>)</td><td class="n">no</td><td class="n">no</td><td class="n">no</td><td>amd_uncore</td></tr>
+<tr><td>RAPL (<code>power</code>)</td><td class="w">visible, blocked</td><td class="w">visible, blocked</td><td class="w">visible, blocked</td><td>CAP_PERFMON</td></tr>
+<tr><td><code>/dev/cpu/*/msr</code></td><td class="n">absent</td><td class="n">absent</td><td class="n">absent</td><td>root + msr module</td></tr>
+<tr><td>Tool behaviour</td><td>—</td><td class="y">clean errors</td><td class="y">clean errors</td><td>—</td></tr>
+<tr><td>Benchmark (membench r / w / c)</td><td>—</td><td>53.5 / 28.6 / 53.7 GB/s</td><td>50.0 / 31.7 / 47.8 GB/s</td><td>—</td></tr>
+</table></div>
+<h2>2. VM instances</h2>
+<div class="card"><div class="tl">
+<div><b>Rented EPYC 7K62, Ryzen 7950X and 9950X VMs.</b> Two hosts were still loading after more than 6 minutes; per your rule I destroyed them and rented replacements.</div>
+<div><b>SSH was refused on every VM.</b> VMs only accept the account's personal SSH keys that exist when they are created. Injecting the key through onstart/env had no effect.</div>
+<div><b>Adding the key is impossible with this API key:</b> Vast returned <code>team_ssh_keys_not_supported</code>. The key is a team key, so it cannot register personal SSH keys.</div>
+<div><b>Even with access,</b> KVM passes through only the core PMU. A VM could validate IPC and GHz, but not DF/UMC memory bandwidth or L3.</div>
+<div><b>Destroyed all VMs.</b> No instances are left running.</div></div></div>
+<h2>3. Fixes pushed to github.com/baonq-me/amd-pcm</h2>
+<div class="card tw"><table><tr><th>Commit</th><th>Change</th></tr>
+<tr><td><code>collector:</code> report positive zero when no counters are available</td><td>Empty f64 sums printed <code>-0.0</code> in JSON when every PMU was blocked. Fixed, with a regression test.</td></tr>
+<tr><td><code>pmu:</code> name the running binary in permission hints</td><td>The sensor server's error told users to setcap <code>amd-pcm-memory</code>. It now names the running binary and mentions container policy.</td></tr>
+<tr><td><code>doc:</code> cross-platform test log</td><td><code>doc/PLATFORM_TESTS.md</code></td></tr></table></div>
+<h2>4. What's needed to finish Zen 2/4/5 validation</h2>
+<div class="card"><ul style="margin:0">
+<li><b>Option A (best):</b> bare-metal access to any Zen 2/4/5 box, with <code>modprobe amd_uncore</code> and root. A rented dedicated server (Hetzner AX/EPYC, OVH, etc.) works.</li>
+<li><b>Option B:</b> a <b>personal</b> Vast API key, or adding <code>id_ed25519_vast.pub</code> to your personal Vast account's SSH keys. That unlocks VMs, which can test core IPC, GHz and the startup paths, but not memory bandwidth.</li>
+<li>Vast containers can't be used for this: every host tested runs <code>perf_event_paranoid=4</code> and doesn't load <code>amd_uncore</code>.</li></ul></div>
+</div></body></html>
