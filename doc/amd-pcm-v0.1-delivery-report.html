@@ -1,0 +1,1651 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amd-pcm v0.1 Delivery</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#666;--line:#e3e3e0;--grid:#ececea;--s1:#257de0;--s2:#f47230;--ref:#b5b5b0;--ok:#008a17;--warn:#b25e00;--term:#0d1117;--termink:#d1d7e0;--band-run:rgba(37,125,224,.07);--band-init:rgba(120,120,120,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121212;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2d2d2d;--grid:#262626;--s1:#338ced;--s2:#e76624;--ref:#5d5d5d;--ok:#0aac23;--warn:#d29922;--band-run:rgba(51,140,237,.10);--band-init:rgba(200,200,200,.06)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121212;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2d2d2d;--grid:#262626;--s1:#338ced;--s2:#e76624;--ref:#5d5d5d;--ok:#0aac23;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:27px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px}h3{font-size:15px;margin:14px 0 6px}
+.mute{color:var(--mute)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:10px 0}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .v{font-size:24px;font-weight:650;display:block}.kpi .k{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+pre{background:var(--term);color:var(--termink);padding:12px;border-radius:8px;overflow-x:auto;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin:0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:4px 0 6px;flex-wrap:wrap}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart text{font-family:system-ui,sans-serif}.chart .tick{font-size:11px;fill:var(--mute)}.chart .grid{stroke:var(--grid)}.chart .axis{stroke:var(--mute)}
+.chart .peak{stroke:var(--mute);stroke-dasharray:4 4}.chart .band-run{fill:var(--band-run)}.chart .band-init{fill:var(--band-init)}.chart .bandlbl{font-size:11px;fill:var(--mute)}
+.chart .hit{fill:transparent}.chart .hit:hover{fill:rgba(127,127,127,.12)}
+.chart .bref{fill:var(--ref)}.chart .bpcm{fill:var(--s1)}.chart .val{font-size:12px;fill:var(--ink)}.chart .lbl{font-size:13px;fill:var(--ink)}
+.chart path:hover{opacity:.85}
+.mults{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}.minih{font-size:13px;font-weight:600;margin:0 0 2px 6px}
+.st{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+@media (max-width:640px){.mults{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>amd-pcm v0.1 — delivery report</h1>
+<div class="mute">Rust, per-channel DRAM bandwidth monitor for AMD Zen with a pcm-memory–style UI · Host: Threadripper PRO 5965WX (Zen 3), 4 × 32 GB DDR4-3200 · 2026-11-26</div>
+
+<div class="kpis">
+ <div class="kpi"><span class="k">Plan phases delivered</span><span class="v">6 / 6</span><span class="k">Zen 4/5 code not hardware-tested</span></div>
+ <div class="kpi"><span class="k">Accuracy vs benchmark</span><span class="v ok">within 3.5%</span><span class="k">target was 5%</span></div>
+ <div class="kpi"><span class="k">Read / write split on Zen 3</span><span class="v ok">Yes</span><span class="k">umask 0x20 / 0x18</span></div>
+ <div class="kpi"><span class="k">Overhead at 1 s interval</span><span class="v">≈0.05% CPU</span><span class="k">2.9 MB RSS (target under 0.5% / 5 MB)</span></div>
+ <div class="kpi"><span class="k">Tests</span><span class="v">18 pass</span><span class="k">clippy: 0 warnings</span></div>
+ <div class="kpi"><span class="k">Code</span><span class="v">≈2.6 k LOC</span><span class="k">1.0 MB binary · .deb built</span></div>
+</div>
+
+<h2>1. Live system bandwidth while running the calibration loads</h2>
+<div class="card">
+<div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Read GB/s</span><span><i class="sw" style="background:var(--s2)"></i>Write GB/s</span><span><i class="sw" style="background:var(--band-init);border:1px solid var(--line)"></i>buffer allocation (memset)</span><span><i class="sw" style="background:var(--band-run);border:1px solid var(--line)"></i>measured load window</span></div>
+<svg viewBox="0 0 900 300" width="100%" role="img" class="chart"><rect x="86.8" y="14" width="67.2" height="256" class="band-init"/><text x="120.4" y="28" text-anchor="middle" class="bandlbl">alloc</text><rect x="154.0" y="14" width="101.7" height="256" class="band-run"/><text x="204.9" y="28" text-anchor="middle" class="bandlbl">read load</text><rect x="301.0" y="14" width="72.2" height="256" class="band-init"/><text x="337.1" y="28" text-anchor="middle" class="bandlbl">alloc</text><rect x="373.2" y="14" width="96.1" height="256" class="band-run"/><text x="421.2" y="28" text-anchor="middle" class="bandlbl">write load</text><rect x="516.7" y="14" width="70.1" height="256" class="band-init"/><text x="551.7" y="28" text-anchor="middle" class="bandlbl">alloc</text><rect x="586.8" y="14" width="96.2" height="256" class="band-run"/><text x="634.9" y="28" text-anchor="middle" class="bandlbl">copy load</text><line x1="48" x2="884" y1="270.0" y2="270.0" class="grid"/><text x="42" y="274.0" text-anchor="end" class="tick">0</text><line x1="48" x2="884" y1="218.8" y2="218.8" class="grid"/><text x="42" y="222.8" text-anchor="end" class="tick">14</text><line x1="48" x2="884" y1="167.6" y2="167.6" class="grid"/><text x="42" y="171.6" text-anchor="end" class="tick">28</text><line x1="48" x2="884" y1="116.4" y2="116.4" class="grid"/><text x="42" y="120.4" text-anchor="end" class="tick">42</text><line x1="48" x2="884" y1="65.2" y2="65.2" class="grid"/><text x="42" y="69.2" text-anchor="end" class="tick">56</text><line x1="48" x2="884" y1="14.0" y2="14.0" class="grid"/><text x="42" y="18.0" text-anchor="end" class="tick">70</text><text x="48.0" y="292" text-anchor="middle" class="tick">0s</text><text x="159.1" y="292" text-anchor="middle" class="tick">10s</text><text x="270.2" y="292" text-anchor="middle" class="tick">20s</text><text x="381.2" y="292" text-anchor="middle" class="tick">30s</text><text x="492.3" y="292" text-anchor="middle" class="tick">40s</text><text x="603.4" y="292" text-anchor="middle" class="tick">50s</text><text x="714.5" y="292" text-anchor="middle" class="tick">60s</text><text x="825.5" y="292" text-anchor="middle" class="tick">70s</text><polyline points="48.0,269.0 53.6,269.8 59.1,269.6 64.7,269.1 70.3,269.2 75.9,269.4 81.4,269.4 87.0,269.2 92.6,256.7 98.1,257.2 103.7,258.1 109.3,257.9 114.9,256.3 120.4,258.7 126.0,258.7 131.6,256.6 137.2,254.6 142.8,258.4 148.4,258.9 153.9,259.1 159.6,85.4 165.2,59.9 170.9,59.7 176.5,59.3 182.2,61.0 187.8,59.1 193.4,59.4 199.1,60.5 204.8,59.6 210.4,59.1 216.1,60.9 221.7,61.4 227.4,59.2 233.2,60.8 238.8,60.1 244.4,61.5 250.1,64.9 255.7,62.6 261.3,266.9 266.9,265.2 272.4,268.6 278.0,269.7 283.6,269.6 289.1,269.4 294.7,269.0 300.3,268.9 305.9,258.1 311.5,257.2 317.1,258.0 322.7,258.2 328.3,258.0 333.9,258.6 339.5,259.2 345.1,258.3 350.7,258.3 356.3,255.9 361.9,258.0 367.5,258.2 373.1,265.8 378.7,269.3 384.4,269.0 390.0,269.5 395.7,269.4 401.4,269.2 407.0,269.2 412.7,269.2 418.4,269.6 424.1,269.4 429.7,269.4 435.4,269.1 441.0,269.5 446.6,269.5 452.3,269.6 457.9,269.5 463.5,269.0 469.3,266.0 474.8,266.5 480.4,266.1 486.0,267.9 491.6,268.8 497.1,268.9 502.7,269.6 508.3,269.7 513.9,269.3 519.5,263.2 525.0,257.1 530.6,257.0 536.2,257.7 541.7,258.2 547.3,258.4 552.9,258.5 558.5,259.0 564.1,258.1 569.7,257.9 575.2,258.7 580.8,255.3 586.4,221.9 592.3,163.1 598.0,162.3 603.7,164.5 609.3,162.5 615.0,164.6 620.7,164.3 626.3,163.8 632.0,162.1 637.7,162.6 643.4,163.4 649.0,163.0 654.7,164.2 660.3,161.6 666.0,163.7 671.7,160.1 677.4,163.3 683.0,162.9 688.6,229.7 694.2,265.1 699.8,267.6 705.4,269.6 711.0,269.7 716.5,268.7 722.1,269.7 727.7,269.5 733.3,269.2 738.9,269.1 744.5,269.7 750.0,269.6 755.6,269.7 761.2,269.5 766.8,269.1 772.4,269.4 778.0,269.6 783.5,268.5 789.1,269.6 794.7,269.4 800.3,264.4 805.9,268.7 811.5,269.6 817.0,269.7 822.6,269.6 828.2,268.7 833.8,269.4 839.4,269.6 844.9,269.6 850.5,269.1 856.1,269.5 861.7,269.3 867.3,269.4 872.8,269.6 878.4,269.6 884.0,269.6" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><polyline points="48.0,267.1 53.6,267.4 59.1,267.3 64.7,267.3 70.3,267.2 75.9,267.2 81.4,267.3 87.0,267.3 92.6,257.8 98.1,256.9 103.7,257.0 109.3,256.9 114.9,256.5 120.4,256.8 126.0,256.6 131.6,256.6 137.2,255.6 142.8,256.5 148.4,257.1 153.9,256.9 159.6,266.1 165.2,267.6 170.9,267.9 176.5,267.9 182.2,267.8 187.8,267.8 193.4,267.9 199.1,267.6 204.8,267.8 210.4,267.9 216.1,268.2 221.7,268.0 227.4,267.8 233.2,267.8 238.8,267.7 244.4,267.4 250.1,266.9 255.7,267.6 261.3,266.1 266.9,266.1 272.4,267.0 278.0,267.3 283.6,267.4 289.1,267.3 294.7,267.2 300.3,267.2 305.9,259.1 311.5,257.1 317.1,257.1 322.7,257.1 328.3,256.6 333.9,257.2 339.5,256.8 345.1,256.6 350.7,256.7 356.3,255.7 361.9,256.6 367.5,256.4 373.1,152.7 378.7,94.4 384.4,96.9 390.0,95.3 395.7,92.3 401.4,93.1 407.0,94.5 412.7,95.2 418.4,95.9 424.1,96.9 429.7,93.2 435.4,97.5 441.0,94.1 446.6,96.6 452.3,93.3 457.9,93.6 463.5,96.4 469.3,105.1 474.8,206.3 480.4,266.0 486.0,266.8 491.6,267.1 497.1,267.2 502.7,267.3 508.3,267.3 513.9,267.3 519.5,263.0 525.0,257.2 530.6,256.9 536.2,256.9 541.7,256.9 547.3,256.7 552.9,256.6 558.5,256.5 564.1,256.3 569.7,256.3 575.2,256.6 580.8,255.6 586.4,219.5 592.3,163.8 598.0,161.6 603.7,164.2 609.3,161.2 615.0,163.4 620.7,163.6 626.3,164.6 632.0,162.0 637.7,162.6 643.4,163.8 649.0,162.2 654.7,164.4 660.3,161.9 666.0,161.7 671.7,160.3 677.4,163.1 683.0,163.1 688.6,229.9 694.2,265.8 699.8,266.7 705.4,267.3 711.0,267.3 716.5,267.1 722.1,267.3 727.7,267.3 733.3,267.2 738.9,267.2 744.5,267.3 750.0,267.3 755.6,267.3 761.2,267.3 766.8,267.3 772.4,267.3 778.0,267.3 783.5,267.2 789.1,267.4 794.7,267.3 800.3,265.9 805.9,267.0 811.5,267.3 817.0,267.3 822.6,267.3 828.2,267.1 833.8,267.2 839.4,267.3 844.9,267.3 850.5,267.1 856.1,267.3 861.7,267.3 867.3,267.3 872.8,267.3 878.4,267.3 884.0,267.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><rect x="48.0" y="14" width="2.8" height="256" class="hit"><title>t = 0.0 s
+Read: 0.27 GB/s
+Write: 0.79 GB/s</title></rect><rect x="50.8" y="14" width="5.6" height="256" class="hit"><title>t = 0.5 s
+Read: 0.06 GB/s
+Write: 0.72 GB/s</title></rect><rect x="56.4" y="14" width="5.6" height="256" class="hit"><title>t = 1.0 s
+Read: 0.10 GB/s
+Write: 0.74 GB/s</title></rect><rect x="61.9" y="14" width="5.6" height="256" class="hit"><title>t = 1.5 s
+Read: 0.25 GB/s
+Write: 0.74 GB/s</title></rect><rect x="67.5" y="14" width="5.6" height="256" class="hit"><title>t = 2.0 s
+Read: 0.21 GB/s
+Write: 0.76 GB/s</title></rect><rect x="73.1" y="14" width="5.6" height="256" class="hit"><title>t = 2.5 s
+Read: 0.15 GB/s
+Write: 0.77 GB/s</title></rect><rect x="78.6" y="14" width="5.6" height="256" class="hit"><title>t = 3.0 s
+Read: 0.16 GB/s
+Write: 0.74 GB/s</title></rect><rect x="84.2" y="14" width="5.6" height="256" class="hit"><title>t = 3.5 s
+Read: 0.22 GB/s
+Write: 0.75 GB/s</title></rect><rect x="89.8" y="14" width="5.6" height="256" class="hit"><title>t = 4.0 s
+Read: 3.65 GB/s
+Write: 3.34 GB/s</title></rect><rect x="95.4" y="14" width="5.6" height="256" class="hit"><title>t = 4.5 s
+Read: 3.51 GB/s
+Write: 3.58 GB/s</title></rect><rect x="100.9" y="14" width="5.6" height="256" class="hit"><title>t = 5.0 s
+Read: 3.26 GB/s
+Write: 3.54 GB/s</title></rect><rect x="106.5" y="14" width="5.6" height="256" class="hit"><title>t = 5.5 s
+Read: 3.31 GB/s
+Write: 3.59 GB/s</title></rect><rect x="112.1" y="14" width="5.6" height="256" class="hit"><title>t = 6.0 s
+Read: 3.76 GB/s
+Write: 3.69 GB/s</title></rect><rect x="117.7" y="14" width="5.6" height="256" class="hit"><title>t = 6.5 s
+Read: 3.10 GB/s
+Write: 3.60 GB/s</title></rect><rect x="123.2" y="14" width="5.6" height="256" class="hit"><title>t = 7.0 s
+Read: 3.09 GB/s
+Write: 3.67 GB/s</title></rect><rect x="128.8" y="14" width="5.6" height="256" class="hit"><title>t = 7.5 s
+Read: 3.67 GB/s
+Write: 3.65 GB/s</title></rect><rect x="134.4" y="14" width="5.6" height="256" class="hit"><title>t = 8.0 s
+Read: 4.20 GB/s
+Write: 3.95 GB/s</title></rect><rect x="140.0" y="14" width="5.6" height="256" class="hit"><title>t = 8.5 s
+Read: 3.17 GB/s
+Write: 3.68 GB/s</title></rect><rect x="145.6" y="14" width="5.6" height="256" class="hit"><title>t = 9.0 s
+Read: 3.04 GB/s
+Write: 3.53 GB/s</title></rect><rect x="151.2" y="14" width="5.6" height="256" class="hit"><title>t = 9.5 s
+Read: 2.97 GB/s
+Write: 3.59 GB/s</title></rect><rect x="156.8" y="14" width="5.6" height="256" class="hit"><title>t = 10.0 s
+Read: 50.48 GB/s
+Write: 1.05 GB/s</title></rect><rect x="162.4" y="14" width="5.7" height="256" class="hit"><title>t = 10.6 s
+Read: 57.46 GB/s
+Write: 0.66 GB/s</title></rect><rect x="168.0" y="14" width="5.7" height="256" class="hit"><title>t = 11.1 s
+Read: 57.50 GB/s
+Write: 0.58 GB/s</title></rect><rect x="173.7" y="14" width="5.6" height="256" class="hit"><title>t = 11.6 s
+Read: 57.62 GB/s
+Write: 0.57 GB/s</title></rect><rect x="179.3" y="14" width="5.6" height="256" class="hit"><title>t = 12.1 s
+Read: 57.16 GB/s
+Write: 0.60 GB/s</title></rect><rect x="185.0" y="14" width="5.6" height="256" class="hit"><title>t = 12.6 s
+Read: 57.66 GB/s
+Write: 0.61 GB/s</title></rect><rect x="190.6" y="14" width="5.6" height="256" class="hit"><title>t = 13.1 s
+Read: 57.59 GB/s
+Write: 0.57 GB/s</title></rect><rect x="196.3" y="14" width="5.7" height="256" class="hit"><title>t = 13.6 s
+Read: 57.28 GB/s
+Write: 0.64 GB/s</title></rect><rect x="201.9" y="14" width="5.7" height="256" class="hit"><title>t = 14.1 s
+Read: 57.54 GB/s
+Write: 0.60 GB/s</title></rect><rect x="207.6" y="14" width="5.7" height="256" class="hit"><title>t = 14.6 s
+Read: 57.66 GB/s
+Write: 0.58 GB/s</title></rect><rect x="213.2" y="14" width="5.7" height="256" class="hit"><title>t = 15.1 s
+Read: 57.17 GB/s
+Write: 0.49 GB/s</title></rect><rect x="218.9" y="14" width="5.7" height="256" class="hit"><title>t = 15.6 s
+Read: 57.03 GB/s
+Write: 0.55 GB/s</title></rect><rect x="224.6" y="14" width="5.7" height="256" class="hit"><title>t = 16.2 s
+Read: 57.64 GB/s
+Write: 0.59 GB/s</title></rect><rect x="230.3" y="14" width="5.7" height="256" class="hit"><title>t = 16.7 s
+Read: 57.19 GB/s
+Write: 0.61 GB/s</title></rect><rect x="236.0" y="14" width="5.6" height="256" class="hit"><title>t = 17.2 s
+Read: 57.39 GB/s
+Write: 0.62 GB/s</title></rect><rect x="241.6" y="14" width="5.7" height="256" class="hit"><title>t = 17.7 s
+Read: 57.02 GB/s
+Write: 0.71 GB/s</title></rect><rect x="247.3" y="14" width="5.6" height="256" class="hit"><title>t = 18.2 s
+Read: 56.08 GB/s
+Write: 0.85 GB/s</title></rect><rect x="252.9" y="14" width="5.6" height="256" class="hit"><title>t = 18.7 s
+Read: 56.72 GB/s
+Write: 0.65 GB/s</title></rect><rect x="258.5" y="14" width="5.6" height="256" class="hit"><title>t = 19.2 s
+Read: 0.85 GB/s
+Write: 1.07 GB/s</title></rect><rect x="264.1" y="14" width="5.6" height="256" class="hit"><title>t = 19.7 s
+Read: 1.32 GB/s
+Write: 1.07 GB/s</title></rect><rect x="269.6" y="14" width="5.6" height="256" class="hit"><title>t = 20.2 s
+Read: 0.39 GB/s
+Write: 0.83 GB/s</title></rect><rect x="275.2" y="14" width="5.6" height="256" class="hit"><title>t = 20.7 s
+Read: 0.09 GB/s
+Write: 0.74 GB/s</title></rect><rect x="280.8" y="14" width="5.6" height="256" class="hit"><title>t = 21.2 s
+Read: 0.10 GB/s
+Write: 0.72 GB/s</title></rect><rect x="286.4" y="14" width="5.6" height="256" class="hit"><title>t = 21.7 s
+Read: 0.17 GB/s
+Write: 0.73 GB/s</title></rect><rect x="291.9" y="14" width="5.6" height="256" class="hit"><title>t = 22.2 s
+Read: 0.28 GB/s
+Write: 0.76 GB/s</title></rect><rect x="297.5" y="14" width="5.6" height="256" class="hit"><title>t = 22.7 s
+Read: 0.31 GB/s
+Write: 0.75 GB/s</title></rect><rect x="303.1" y="14" width="5.6" height="256" class="hit"><title>t = 23.2 s
+Read: 3.25 GB/s
+Write: 2.99 GB/s</title></rect><rect x="308.7" y="14" width="5.6" height="256" class="hit"><title>t = 23.7 s
+Read: 3.49 GB/s
+Write: 3.53 GB/s</title></rect><rect x="314.3" y="14" width="5.6" height="256" class="hit"><title>t = 24.2 s
+Read: 3.29 GB/s
+Write: 3.53 GB/s</title></rect><rect x="319.9" y="14" width="5.6" height="256" class="hit"><title>t = 24.7 s
+Read: 3.22 GB/s
+Write: 3.54 GB/s</title></rect><rect x="325.5" y="14" width="5.6" height="256" class="hit"><title>t = 25.2 s
+Read: 3.29 GB/s
+Write: 3.65 GB/s</title></rect><rect x="331.1" y="14" width="5.6" height="256" class="hit"><title>t = 25.7 s
+Read: 3.11 GB/s
+Write: 3.51 GB/s</title></rect><rect x="336.7" y="14" width="5.6" height="256" class="hit"><title>t = 26.2 s
+Read: 2.96 GB/s
+Write: 3.60 GB/s</title></rect><rect x="342.3" y="14" width="5.6" height="256" class="hit"><title>t = 26.7 s
+Read: 3.20 GB/s
+Write: 3.67 GB/s</title></rect><rect x="347.9" y="14" width="5.6" height="256" class="hit"><title>t = 27.3 s
+Read: 3.19 GB/s
+Write: 3.63 GB/s</title></rect><rect x="353.5" y="14" width="5.6" height="256" class="hit"><title>t = 27.8 s
+Read: 3.84 GB/s
+Write: 3.92 GB/s</title></rect><rect x="359.1" y="14" width="5.6" height="256" class="hit"><title>t = 28.3 s
+Read: 3.28 GB/s
+Write: 3.65 GB/s</title></rect><rect x="364.7" y="14" width="5.6" height="256" class="hit"><title>t = 28.8 s
+Read: 3.22 GB/s
+Write: 3.72 GB/s</title></rect><rect x="370.3" y="14" width="5.6" height="256" class="hit"><title>t = 29.3 s
+Read: 1.14 GB/s
+Write: 32.09 GB/s</title></rect><rect x="375.9" y="14" width="5.6" height="256" class="hit"><title>t = 29.8 s
+Read: 0.18 GB/s
+Write: 48.01 GB/s</title></rect><rect x="381.6" y="14" width="5.6" height="256" class="hit"><title>t = 30.3 s
+Read: 0.27 GB/s
+Write: 47.34 GB/s</title></rect><rect x="387.2" y="14" width="5.7" height="256" class="hit"><title>t = 30.8 s
+Read: 0.15 GB/s
+Write: 47.78 GB/s</title></rect><rect x="392.9" y="14" width="5.7" height="256" class="hit"><title>t = 31.3 s
+Read: 0.17 GB/s
+Write: 48.60 GB/s</title></rect><rect x="398.5" y="14" width="5.6" height="256" class="hit"><title>t = 31.8 s
+Read: 0.23 GB/s
+Write: 48.38 GB/s</title></rect><rect x="404.2" y="14" width="5.7" height="256" class="hit"><title>t = 32.3 s
+Read: 0.23 GB/s
+Write: 47.99 GB/s</title></rect><rect x="409.9" y="14" width="5.7" height="256" class="hit"><title>t = 32.8 s
+Read: 0.21 GB/s
+Write: 47.78 GB/s</title></rect><rect x="415.5" y="14" width="5.7" height="256" class="hit"><title>t = 33.3 s
+Read: 0.12 GB/s
+Write: 47.61 GB/s</title></rect><rect x="421.2" y="14" width="5.7" height="256" class="hit"><title>t = 33.9 s
+Read: 0.16 GB/s
+Write: 47.34 GB/s</title></rect><rect x="426.9" y="14" width="5.7" height="256" class="hit"><title>t = 34.4 s
+Read: 0.16 GB/s
+Write: 48.33 GB/s</title></rect><rect x="432.5" y="14" width="5.7" height="256" class="hit"><title>t = 34.9 s
+Read: 0.25 GB/s
+Write: 47.16 GB/s</title></rect><rect x="438.2" y="14" width="5.6" height="256" class="hit"><title>t = 35.4 s
+Read: 0.12 GB/s
+Write: 48.11 GB/s</title></rect><rect x="443.8" y="14" width="5.6" height="256" class="hit"><title>t = 35.9 s
+Read: 0.14 GB/s
+Write: 47.41 GB/s</title></rect><rect x="449.5" y="14" width="5.6" height="256" class="hit"><title>t = 36.4 s
+Read: 0.12 GB/s
+Write: 48.32 GB/s</title></rect><rect x="455.1" y="14" width="5.6" height="256" class="hit"><title>t = 36.9 s
+Read: 0.13 GB/s
+Write: 48.24 GB/s</title></rect><rect x="460.7" y="14" width="5.7" height="256" class="hit"><title>t = 37.4 s
+Read: 0.26 GB/s
+Write: 47.47 GB/s</title></rect><rect x="466.4" y="14" width="5.7" height="256" class="hit"><title>t = 37.9 s
+Read: 1.09 GB/s
+Write: 45.09 GB/s</title></rect><rect x="472.1" y="14" width="5.6" height="256" class="hit"><title>t = 38.4 s
+Read: 0.96 GB/s
+Write: 17.42 GB/s</title></rect><rect x="477.6" y="14" width="5.6" height="256" class="hit"><title>t = 38.9 s
+Read: 1.07 GB/s
+Write: 1.08 GB/s</title></rect><rect x="483.2" y="14" width="5.6" height="256" class="hit"><title>t = 39.4 s
+Read: 0.57 GB/s
+Write: 0.87 GB/s</title></rect><rect x="488.8" y="14" width="5.6" height="256" class="hit"><title>t = 39.9 s
+Read: 0.32 GB/s
+Write: 0.80 GB/s</title></rect><rect x="494.4" y="14" width="5.6" height="256" class="hit"><title>t = 40.4 s
+Read: 0.30 GB/s
+Write: 0.77 GB/s</title></rect><rect x="499.9" y="14" width="5.6" height="256" class="hit"><title>t = 40.9 s
+Read: 0.11 GB/s
+Write: 0.75 GB/s</title></rect><rect x="505.5" y="14" width="5.6" height="256" class="hit"><title>t = 41.4 s
+Read: 0.09 GB/s
+Write: 0.73 GB/s</title></rect><rect x="511.1" y="14" width="5.6" height="256" class="hit"><title>t = 41.9 s
+Read: 0.20 GB/s
+Write: 0.74 GB/s</title></rect><rect x="516.7" y="14" width="5.6" height="256" class="hit"><title>t = 42.4 s
+Read: 1.85 GB/s
+Write: 1.93 GB/s</title></rect><rect x="522.2" y="14" width="5.6" height="256" class="hit"><title>t = 42.9 s
+Read: 3.54 GB/s
+Write: 3.49 GB/s</title></rect><rect x="527.8" y="14" width="5.6" height="256" class="hit"><title>t = 43.4 s
+Read: 3.55 GB/s
+Write: 3.58 GB/s</title></rect><rect x="533.4" y="14" width="5.6" height="256" class="hit"><title>t = 43.9 s
+Read: 3.36 GB/s
+Write: 3.57 GB/s</title></rect><rect x="539.0" y="14" width="5.6" height="256" class="hit"><title>t = 44.5 s
+Read: 3.23 GB/s
+Write: 3.59 GB/s</title></rect><rect x="544.5" y="14" width="5.6" height="256" class="hit"><title>t = 45.0 s
+Read: 3.17 GB/s
+Write: 3.63 GB/s</title></rect><rect x="550.1" y="14" width="5.6" height="256" class="hit"><title>t = 45.5 s
+Read: 3.15 GB/s
+Write: 3.66 GB/s</title></rect><rect x="555.7" y="14" width="5.6" height="256" class="hit"><title>t = 46.0 s
+Read: 3.02 GB/s
+Write: 3.69 GB/s</title></rect><rect x="561.3" y="14" width="5.6" height="256" class="hit"><title>t = 46.5 s
+Read: 3.25 GB/s
+Write: 3.73 GB/s</title></rect><rect x="566.9" y="14" width="5.6" height="256" class="hit"><title>t = 47.0 s
+Read: 3.32 GB/s
+Write: 3.74 GB/s</title></rect><rect x="572.4" y="14" width="5.6" height="256" class="hit"><title>t = 47.5 s
+Read: 3.09 GB/s
+Write: 3.66 GB/s</title></rect><rect x="578.0" y="14" width="5.6" height="256" class="hit"><title>t = 48.0 s
+Read: 4.03 GB/s
+Write: 3.94 GB/s</title></rect><rect x="583.6" y="14" width="5.8" height="256" class="hit"><title>t = 48.5 s
+Read: 13.15 GB/s
+Write: 13.82 GB/s</title></rect><rect x="589.4" y="14" width="5.8" height="256" class="hit"><title>t = 49.0 s
+Read: 29.23 GB/s
+Write: 29.03 GB/s</title></rect><rect x="595.2" y="14" width="5.7" height="256" class="hit"><title>t = 49.5 s
+Read: 29.45 GB/s
+Write: 29.65 GB/s</title></rect><rect x="600.8" y="14" width="5.7" height="256" class="hit"><title>t = 50.0 s
+Read: 28.85 GB/s
+Write: 28.94 GB/s</title></rect><rect x="606.5" y="14" width="5.7" height="256" class="hit"><title>t = 50.5 s
+Read: 29.41 GB/s
+Write: 29.74 GB/s</title></rect><rect x="612.2" y="14" width="5.7" height="256" class="hit"><title>t = 51.0 s
+Read: 28.83 GB/s
+Write: 29.16 GB/s</title></rect><rect x="617.8" y="14" width="5.6" height="256" class="hit"><title>t = 51.6 s
+Read: 28.91 GB/s
+Write: 29.10 GB/s</title></rect><rect x="623.5" y="14" width="5.7" height="256" class="hit"><title>t = 52.1 s
+Read: 29.05 GB/s
+Write: 28.83 GB/s</title></rect><rect x="629.2" y="14" width="5.7" height="256" class="hit"><title>t = 52.6 s
+Read: 29.51 GB/s
+Write: 29.52 GB/s</title></rect><rect x="634.9" y="14" width="5.7" height="256" class="hit"><title>t = 53.1 s
+Read: 29.38 GB/s
+Write: 29.36 GB/s</title></rect><rect x="640.5" y="14" width="5.6" height="256" class="hit"><title>t = 53.6 s
+Read: 29.14 GB/s
+Write: 29.03 GB/s</title></rect><rect x="646.2" y="14" width="5.6" height="256" class="hit"><title>t = 54.1 s
+Read: 29.27 GB/s
+Write: 29.48 GB/s</title></rect><rect x="651.8" y="14" width="5.7" height="256" class="hit"><title>t = 54.6 s
+Read: 28.92 GB/s
+Write: 28.88 GB/s</title></rect><rect x="657.5" y="14" width="5.7" height="256" class="hit"><title>t = 55.1 s
+Read: 29.63 GB/s
+Write: 29.55 GB/s</title></rect><rect x="663.2" y="14" width="5.7" height="256" class="hit"><title>t = 55.6 s
+Read: 29.07 GB/s
+Write: 29.62 GB/s</title></rect><rect x="668.8" y="14" width="5.7" height="256" class="hit"><title>t = 56.2 s
+Read: 30.04 GB/s
+Write: 30.00 GB/s</title></rect><rect x="674.5" y="14" width="5.6" height="256" class="hit"><title>t = 56.7 s
+Read: 29.18 GB/s
+Write: 29.24 GB/s</title></rect><rect x="680.2" y="14" width="5.6" height="256" class="hit"><title>t = 57.2 s
+Read: 29.29 GB/s
+Write: 29.24 GB/s</title></rect><rect x="685.8" y="14" width="5.6" height="256" class="hit"><title>t = 57.7 s
+Read: 11.03 GB/s
+Write: 10.96 GB/s</title></rect><rect x="691.4" y="14" width="5.6" height="256" class="hit"><title>t = 58.2 s
+Read: 1.35 GB/s
+Write: 1.16 GB/s</title></rect><rect x="697.0" y="14" width="5.6" height="256" class="hit"><title>t = 58.7 s
+Read: 0.65 GB/s
+Write: 0.90 GB/s</title></rect><rect x="702.6" y="14" width="5.6" height="256" class="hit"><title>t = 59.2 s
+Read: 0.12 GB/s
+Write: 0.73 GB/s</title></rect><rect x="708.2" y="14" width="5.6" height="256" class="hit"><title>t = 59.7 s
+Read: 0.09 GB/s
+Write: 0.73 GB/s</title></rect><rect x="713.7" y="14" width="5.6" height="256" class="hit"><title>t = 60.2 s
+Read: 0.35 GB/s
+Write: 0.78 GB/s</title></rect><rect x="719.3" y="14" width="5.6" height="256" class="hit"><title>t = 60.7 s
+Read: 0.10 GB/s
+Write: 0.74 GB/s</title></rect><rect x="724.9" y="14" width="5.6" height="256" class="hit"><title>t = 61.2 s
+Read: 0.15 GB/s
+Write: 0.74 GB/s</title></rect><rect x="730.5" y="14" width="5.6" height="256" class="hit"><title>t = 61.7 s
+Read: 0.21 GB/s
+Write: 0.76 GB/s</title></rect><rect x="736.1" y="14" width="5.6" height="256" class="hit"><title>t = 62.2 s
+Read: 0.26 GB/s
+Write: 0.78 GB/s</title></rect><rect x="741.7" y="14" width="5.6" height="256" class="hit"><title>t = 62.7 s
+Read: 0.09 GB/s
+Write: 0.74 GB/s</title></rect><rect x="747.2" y="14" width="5.6" height="256" class="hit"><title>t = 63.2 s
+Read: 0.10 GB/s
+Write: 0.74 GB/s</title></rect><rect x="752.8" y="14" width="5.6" height="256" class="hit"><title>t = 63.7 s
+Read: 0.07 GB/s
+Write: 0.73 GB/s</title></rect><rect x="758.4" y="14" width="5.6" height="256" class="hit"><title>t = 64.2 s
+Read: 0.13 GB/s
+Write: 0.74 GB/s</title></rect><rect x="764.0" y="14" width="5.6" height="256" class="hit"><title>t = 64.7 s
+Read: 0.24 GB/s
+Write: 0.74 GB/s</title></rect><rect x="769.6" y="14" width="5.6" height="256" class="hit"><title>t = 65.2 s
+Read: 0.16 GB/s
+Write: 0.75 GB/s</title></rect><rect x="775.2" y="14" width="5.6" height="256" class="hit"><title>t = 65.7 s
+Read: 0.11 GB/s
+Write: 0.73 GB/s</title></rect><rect x="780.7" y="14" width="5.6" height="256" class="hit"><title>t = 66.2 s
+Read: 0.42 GB/s
+Write: 0.76 GB/s</title></rect><rect x="786.3" y="14" width="5.6" height="256" class="hit"><title>t = 66.7 s
+Read: 0.10 GB/s
+Write: 0.72 GB/s</title></rect><rect x="791.9" y="14" width="5.6" height="256" class="hit"><title>t = 67.2 s
+Read: 0.17 GB/s
+Write: 0.74 GB/s</title></rect><rect x="797.5" y="14" width="5.6" height="256" class="hit"><title>t = 67.7 s
+Read: 1.54 GB/s
+Write: 1.11 GB/s</title></rect><rect x="803.1" y="14" width="5.6" height="256" class="hit"><title>t = 68.2 s
+Read: 0.35 GB/s
+Write: 0.82 GB/s</title></rect><rect x="808.7" y="14" width="5.6" height="256" class="hit"><title>t = 68.7 s
+Read: 0.11 GB/s
+Write: 0.73 GB/s</title></rect><rect x="814.2" y="14" width="5.6" height="256" class="hit"><title>t = 69.2 s
+Read: 0.09 GB/s
+Write: 0.73 GB/s</title></rect><rect x="819.8" y="14" width="5.6" height="256" class="hit"><title>t = 69.7 s
+Read: 0.10 GB/s
+Write: 0.73 GB/s</title></rect><rect x="825.4" y="14" width="5.6" height="256" class="hit"><title>t = 70.2 s
+Read: 0.35 GB/s
+Write: 0.80 GB/s</title></rect><rect x="831.0" y="14" width="5.6" height="256" class="hit"><title>t = 70.7 s
+Read: 0.17 GB/s
+Write: 0.76 GB/s</title></rect><rect x="836.6" y="14" width="5.6" height="256" class="hit"><title>t = 71.2 s
+Read: 0.11 GB/s
+Write: 0.73 GB/s</title></rect><rect x="842.1" y="14" width="5.6" height="256" class="hit"><title>t = 71.7 s
+Read: 0.11 GB/s
+Write: 0.74 GB/s</title></rect><rect x="847.7" y="14" width="5.6" height="256" class="hit"><title>t = 72.2 s
+Read: 0.24 GB/s
+Write: 0.78 GB/s</title></rect><rect x="853.3" y="14" width="5.6" height="256" class="hit"><title>t = 72.8 s
+Read: 0.13 GB/s
+Write: 0.75 GB/s</title></rect><rect x="858.9" y="14" width="5.6" height="256" class="hit"><title>t = 73.3 s
+Read: 0.20 GB/s
+Write: 0.74 GB/s</title></rect><rect x="864.5" y="14" width="5.6" height="256" class="hit"><title>t = 73.8 s
+Read: 0.17 GB/s
+Write: 0.74 GB/s</title></rect><rect x="870.1" y="14" width="5.6" height="256" class="hit"><title>t = 74.3 s
+Read: 0.10 GB/s
+Write: 0.73 GB/s</title></rect><rect x="875.6" y="14" width="5.6" height="256" class="hit"><title>t = 74.8 s
+Read: 0.11 GB/s
+Write: 0.73 GB/s</title></rect><rect x="881.2" y="14" width="2.8" height="256" class="hit"><title>t = 75.3 s
+Read: 0.11 GB/s
+Write: 0.73 GB/s</title></rect><line x1="48" x2="884" y1="270" y2="270" class="axis"/></svg>
+<p class="mute" style="margin:6px 0 0;font-size:13px">These are <code>amd-pcm 0.5 -json</code> samples. Hover over the chart for exact values. Reads and writes separate cleanly. The read-only load shows about 58 GB/s of reads and under 1 GB/s of writes, and the NT-store load shows the reverse. The copy load splits evenly between the two. The short bursts at about 3+3 GB/s are the benchmark zero-filling its 16 GB of buffers.</p>
+</div>
+
+<h2>2. Per-channel view (small multiples, same scale, dashed line = 25.6 GB/s channel peak)</h2>
+<div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Read</span><span><i class="sw" style="background:var(--s2)"></i>Write</span></div>
+<div class="mults"><div class="mini"><div class="minih">Channel 0 <span class="mute">· slot A</span></div><svg viewBox="0 0 440 170" width="100%" role="img" class="chart"><rect x="58.1" y="10" width="31.3" height="134" class="band-init"/><rect x="89.5" y="10" width="47.4" height="134" class="band-run"/><rect x="158.0" y="10" width="33.7" height="134" class="band-init"/><rect x="191.7" y="10" width="44.8" height="134" class="band-run"/><rect x="258.6" y="10" width="32.7" height="134" class="band-init"/><rect x="291.3" y="10" width="44.9" height="134" class="band-run"/><line x1="40" x2="430" y1="144.0" y2="144.0" class="grid"/><text x="34" y="148.0" text-anchor="end" class="tick">0</text><line x1="40" x2="430" y1="110.5" y2="110.5" class="grid"/><text x="34" y="114.5" text-anchor="end" class="tick">7</text><line x1="40" x2="430" y1="77.0" y2="77.0" class="grid"/><text x="34" y="81.0" text-anchor="end" class="tick">14</text><line x1="40" x2="430" y1="43.5" y2="43.5" class="grid"/><text x="34" y="47.5" text-anchor="end" class="tick">20</text><line x1="40" x2="430" y1="10.0" y2="10.0" class="grid"/><text x="34" y="14.0" text-anchor="end" class="tick">27</text><text x="40.0" y="162" text-anchor="middle" class="tick">0s</text><text x="91.8" y="162" text-anchor="middle" class="tick">10s</text><text x="143.6" y="162" text-anchor="middle" class="tick">20s</text><text x="195.5" y="162" text-anchor="middle" class="tick">30s</text><text x="247.3" y="162" text-anchor="middle" class="tick">40s</text><text x="299.1" y="162" text-anchor="middle" class="tick">50s</text><text x="350.9" y="162" text-anchor="middle" class="tick">60s</text><text x="402.7" y="162" text-anchor="middle" class="tick">70s</text><line x1="40" x2="430" y1="16.9" y2="16.9" class="peak"/><text x="426" y="12.9" text-anchor="end" class="tick">peak 25.6</text><polyline points="40.0,143.6 42.6,143.9 45.2,143.8 47.8,143.6 50.4,143.7 53.0,143.8 55.6,143.6 58.2,143.8 60.8,142.8 63.4,142.8 66.0,141.9 68.6,142.5 71.2,141.6 73.8,141.9 76.4,141.2 79.0,140.9 81.6,136.5 84.2,136.7 86.8,139.0 89.4,135.7 92.0,117.8 94.7,114.7 97.3,115.4 100.0,115.2 102.6,115.9 105.2,114.7 107.9,115.8 110.5,115.6 113.1,115.3 115.8,115.6 118.4,115.3 121.0,116.6 123.7,114.8 126.4,115.0 129.0,115.9 131.6,115.8 134.3,115.9 136.9,115.4 139.5,143.4 142.1,143.5 144.7,143.5 147.3,143.8 149.9,143.8 152.5,143.8 155.1,143.6 157.7,143.6 160.3,143.0 162.9,142.7 165.5,142.3 168.1,142.7 170.7,142.2 173.4,141.8 176.0,141.3 178.6,141.4 181.2,136.5 183.8,137.2 186.4,136.6 189.0,136.5 191.7,141.9 194.3,143.6 196.9,143.4 199.6,143.7 202.2,143.6 204.9,143.6 207.5,143.5 210.1,143.6 212.8,143.7 215.4,143.7 218.1,143.7 220.7,143.6 223.3,143.7 226.0,143.7 228.6,143.7 231.2,143.7 233.9,143.5 236.5,142.5 239.1,142.7 241.7,143.7 244.3,143.6 246.9,143.6 249.5,143.5 252.1,143.9 254.7,143.9 257.3,143.7 259.9,143.2 262.5,142.8 265.1,142.4 267.7,142.1 270.3,142.2 272.9,142.2 275.5,141.5 278.1,141.5 280.7,139.3 283.4,136.8 286.0,136.2 288.6,138.1 291.2,132.6 293.9,129.3 296.6,128.3 299.2,128.3 301.9,128.5 304.5,129.1 307.1,129.3 309.8,128.8 312.5,128.3 315.1,128.5 317.7,129.3 320.4,128.8 323.0,129.4 325.7,129.1 328.3,128.8 331.0,129.0 333.6,128.7 336.2,129.0 338.8,137.3 341.5,143.3 344.1,143.5 346.7,143.8 349.3,143.9 351.9,143.6 354.5,143.9 357.1,143.7 359.7,143.7 362.3,143.7 364.9,143.9 367.5,143.8 370.1,143.9 372.7,143.8 375.3,143.6 377.9,143.8 380.5,143.8 383.1,143.5 385.7,143.8 388.3,143.7 390.9,142.5 393.6,143.7 396.2,143.8 398.8,143.8 401.4,143.8 404.0,143.5 406.6,143.7 409.2,143.8 411.8,143.8 414.4,143.7 417.0,143.8 419.6,143.6 422.2,143.7 424.8,143.9 427.4,143.8 430.0,143.8" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><polyline points="40.0,141.8 42.6,141.9 45.2,141.8 47.8,141.9 50.4,141.9 53.0,141.9 55.6,141.9 58.2,141.9 60.8,141.1 63.4,141.2 66.0,140.1 68.6,140.6 71.2,140.3 73.8,140.1 76.4,139.1 79.0,139.3 81.6,135.7 84.2,134.8 86.8,137.1 89.4,133.6 92.0,141.1 94.7,142.4 97.3,142.6 100.0,142.5 102.6,142.5 105.2,142.5 107.9,142.5 110.5,142.3 113.1,142.4 115.8,142.4 118.4,142.8 121.0,142.6 123.7,142.6 126.4,142.5 129.0,142.5 131.6,142.5 134.3,142.2 136.9,142.4 139.5,141.7 142.1,141.7 144.7,141.9 147.3,141.9 149.9,141.9 152.5,141.9 155.1,141.9 157.7,141.8 160.3,141.2 162.9,141.1 165.5,140.4 168.1,140.7 170.7,140.4 173.4,140.0 176.0,139.4 178.6,139.5 181.2,135.4 183.8,135.4 186.4,135.1 189.0,134.7 191.7,82.9 194.3,54.4 196.9,53.8 199.6,54.1 202.2,52.7 204.9,51.5 207.5,54.1 210.1,53.9 212.8,53.8 215.4,54.2 218.1,54.2 220.7,55.0 223.3,53.8 226.0,53.2 228.6,53.6 231.2,53.9 233.9,55.2 236.5,58.5 239.1,111.0 241.7,141.8 244.3,141.9 246.9,141.8 249.5,141.9 252.1,141.8 254.7,141.9 257.3,141.9 259.9,141.5 262.5,141.0 265.1,140.9 267.7,140.3 270.3,140.2 272.9,140.3 275.5,139.7 278.1,139.5 280.7,137.6 283.4,135.1 286.0,134.3 288.6,136.6 291.2,115.6 293.9,89.7 296.6,87.3 299.2,88.2 301.9,87.4 304.5,89.9 307.1,87.9 309.8,90.0 312.5,88.4 315.1,87.6 317.7,89.7 320.4,88.4 323.0,89.1 325.7,88.6 328.3,87.4 331.0,87.6 333.6,88.7 336.2,89.7 338.8,122.4 341.5,141.7 344.1,141.8 346.7,141.9 349.3,141.9 351.9,141.9 354.5,141.9 357.1,141.9 359.7,141.8 362.3,141.8 364.9,141.9 367.5,141.8 370.1,141.9 372.7,141.9 375.3,141.9 377.9,141.9 380.5,141.9 383.1,141.8 385.7,141.9 388.3,141.9 390.9,141.5 393.6,141.8 396.2,141.9 398.8,141.8 401.4,141.9 404.0,141.8 406.6,141.8 409.2,141.9 411.8,141.9 414.4,141.9 417.0,141.8 419.6,141.9 422.2,141.8 424.8,141.8 427.4,141.9 430.0,141.9" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><rect x="40.0" y="10" width="1.3" height="134" class="hit"><title>t = 0.0 s
+Read: 0.08 GB/s
+Write: 0.44 GB/s</title></rect><rect x="41.3" y="10" width="2.6" height="134" class="hit"><title>t = 0.5 s
+Read: 0.02 GB/s
+Write: 0.42 GB/s</title></rect><rect x="43.9" y="10" width="2.6" height="134" class="hit"><title>t = 1.0 s
+Read: 0.04 GB/s
+Write: 0.44 GB/s</title></rect><rect x="46.5" y="10" width="2.6" height="134" class="hit"><title>t = 1.5 s
+Read: 0.08 GB/s
+Write: 0.43 GB/s</title></rect><rect x="49.1" y="10" width="2.6" height="134" class="hit"><title>t = 2.0 s
+Read: 0.06 GB/s
+Write: 0.42 GB/s</title></rect><rect x="51.7" y="10" width="2.6" height="134" class="hit"><title>t = 2.5 s
+Read: 0.04 GB/s
+Write: 0.42 GB/s</title></rect><rect x="54.3" y="10" width="2.6" height="134" class="hit"><title>t = 3.0 s
+Read: 0.07 GB/s
+Write: 0.43 GB/s</title></rect><rect x="56.9" y="10" width="2.6" height="134" class="hit"><title>t = 3.5 s
+Read: 0.04 GB/s
+Write: 0.43 GB/s</title></rect><rect x="59.5" y="10" width="2.6" height="134" class="hit"><title>t = 4.0 s
+Read: 0.24 GB/s
+Write: 0.57 GB/s</title></rect><rect x="62.1" y="10" width="2.6" height="134" class="hit"><title>t = 4.5 s
+Read: 0.23 GB/s
+Write: 0.57 GB/s</title></rect><rect x="64.7" y="10" width="2.6" height="134" class="hit"><title>t = 5.0 s
+Read: 0.42 GB/s
+Write: 0.79 GB/s</title></rect><rect x="67.3" y="10" width="2.6" height="134" class="hit"><title>t = 5.5 s
+Read: 0.30 GB/s
+Write: 0.68 GB/s</title></rect><rect x="69.9" y="10" width="2.6" height="134" class="hit"><title>t = 6.0 s
+Read: 0.49 GB/s
+Write: 0.75 GB/s</title></rect><rect x="72.5" y="10" width="2.6" height="134" class="hit"><title>t = 6.5 s
+Read: 0.43 GB/s
+Write: 0.78 GB/s</title></rect><rect x="75.1" y="10" width="2.6" height="134" class="hit"><title>t = 7.0 s
+Read: 0.56 GB/s
+Write: 0.98 GB/s</title></rect><rect x="77.7" y="10" width="2.6" height="134" class="hit"><title>t = 7.5 s
+Read: 0.62 GB/s
+Write: 0.94 GB/s</title></rect><rect x="80.3" y="10" width="2.6" height="134" class="hit"><title>t = 8.0 s
+Read: 1.51 GB/s
+Write: 1.67 GB/s</title></rect><rect x="82.9" y="10" width="2.6" height="134" class="hit"><title>t = 8.5 s
+Read: 1.47 GB/s
+Write: 1.86 GB/s</title></rect><rect x="85.5" y="10" width="2.6" height="134" class="hit"><title>t = 9.0 s
+Read: 1.01 GB/s
+Write: 1.38 GB/s</title></rect><rect x="88.1" y="10" width="2.6" height="134" class="hit"><title>t = 9.5 s
+Read: 1.68 GB/s
+Write: 2.10 GB/s</title></rect><rect x="90.7" y="10" width="2.6" height="134" class="hit"><title>t = 10.0 s
+Read: 5.27 GB/s
+Write: 0.59 GB/s</title></rect><rect x="93.4" y="10" width="2.6" height="134" class="hit"><title>t = 10.6 s
+Read: 5.91 GB/s
+Write: 0.32 GB/s</title></rect><rect x="96.0" y="10" width="2.6" height="134" class="hit"><title>t = 11.1 s
+Read: 5.76 GB/s
+Write: 0.29 GB/s</title></rect><rect x="98.6" y="10" width="2.6" height="134" class="hit"><title>t = 11.6 s
+Read: 5.81 GB/s
+Write: 0.31 GB/s</title></rect><rect x="101.3" y="10" width="2.6" height="134" class="hit"><title>t = 12.1 s
+Read: 5.66 GB/s
+Write: 0.30 GB/s</title></rect><rect x="103.9" y="10" width="2.6" height="134" class="hit"><title>t = 12.6 s
+Read: 5.91 GB/s
+Write: 0.31 GB/s</title></rect><rect x="106.5" y="10" width="2.6" height="134" class="hit"><title>t = 13.1 s
+Read: 5.67 GB/s
+Write: 0.31 GB/s</title></rect><rect x="109.2" y="10" width="2.6" height="134" class="hit"><title>t = 13.6 s
+Read: 5.72 GB/s
+Write: 0.34 GB/s</title></rect><rect x="111.8" y="10" width="2.6" height="134" class="hit"><title>t = 14.1 s
+Read: 5.78 GB/s
+Write: 0.32 GB/s</title></rect><rect x="114.4" y="10" width="2.6" height="134" class="hit"><title>t = 14.6 s
+Read: 5.72 GB/s
+Write: 0.31 GB/s</title></rect><rect x="117.1" y="10" width="2.6" height="134" class="hit"><title>t = 15.1 s
+Read: 5.77 GB/s
+Write: 0.24 GB/s</title></rect><rect x="119.7" y="10" width="2.6" height="134" class="hit"><title>t = 15.6 s
+Read: 5.53 GB/s
+Write: 0.29 GB/s</title></rect><rect x="122.4" y="10" width="2.7" height="134" class="hit"><title>t = 16.2 s
+Read: 5.89 GB/s
+Write: 0.28 GB/s</title></rect><rect x="125.0" y="10" width="2.7" height="134" class="hit"><title>t = 16.7 s
+Read: 5.84 GB/s
+Write: 0.31 GB/s</title></rect><rect x="127.7" y="10" width="2.6" height="134" class="hit"><title>t = 17.2 s
+Read: 5.65 GB/s
+Write: 0.31 GB/s</title></rect><rect x="130.3" y="10" width="2.6" height="134" class="hit"><title>t = 17.7 s
+Read: 5.68 GB/s
+Write: 0.31 GB/s</title></rect><rect x="133.0" y="10" width="2.6" height="134" class="hit"><title>t = 18.2 s
+Read: 5.66 GB/s
+Write: 0.35 GB/s</title></rect><rect x="135.6" y="10" width="2.6" height="134" class="hit"><title>t = 18.7 s
+Read: 5.77 GB/s
+Write: 0.32 GB/s</title></rect><rect x="138.2" y="10" width="2.6" height="134" class="hit"><title>t = 19.2 s
+Read: 0.12 GB/s
+Write: 0.46 GB/s</title></rect><rect x="140.8" y="10" width="2.6" height="134" class="hit"><title>t = 19.7 s
+Read: 0.11 GB/s
+Write: 0.45 GB/s</title></rect><rect x="143.4" y="10" width="2.6" height="134" class="hit"><title>t = 20.2 s
+Read: 0.10 GB/s
+Write: 0.43 GB/s</title></rect><rect x="146.0" y="10" width="2.6" height="134" class="hit"><title>t = 20.7 s
+Read: 0.03 GB/s
+Write: 0.41 GB/s</title></rect><rect x="148.6" y="10" width="2.6" height="134" class="hit"><title>t = 21.2 s
+Read: 0.04 GB/s
+Write: 0.41 GB/s</title></rect><rect x="151.2" y="10" width="2.6" height="134" class="hit"><title>t = 21.7 s
+Read: 0.03 GB/s
+Write: 0.42 GB/s</title></rect><rect x="153.8" y="10" width="2.6" height="134" class="hit"><title>t = 22.2 s
+Read: 0.09 GB/s
+Write: 0.42 GB/s</title></rect><rect x="156.4" y="10" width="2.6" height="134" class="hit"><title>t = 22.7 s
+Read: 0.08 GB/s
+Write: 0.43 GB/s</title></rect><rect x="159.0" y="10" width="2.6" height="134" class="hit"><title>t = 23.2 s
+Read: 0.21 GB/s
+Write: 0.56 GB/s</title></rect><rect x="161.6" y="10" width="2.6" height="134" class="hit"><title>t = 23.7 s
+Read: 0.26 GB/s
+Write: 0.59 GB/s</title></rect><rect x="164.2" y="10" width="2.6" height="134" class="hit"><title>t = 24.2 s
+Read: 0.35 GB/s
+Write: 0.73 GB/s</title></rect><rect x="166.8" y="10" width="2.6" height="134" class="hit"><title>t = 24.7 s
+Read: 0.27 GB/s
+Write: 0.66 GB/s</title></rect><rect x="169.4" y="10" width="2.6" height="134" class="hit"><title>t = 25.2 s
+Read: 0.37 GB/s
+Write: 0.73 GB/s</title></rect><rect x="172.1" y="10" width="2.6" height="134" class="hit"><title>t = 25.7 s
+Read: 0.45 GB/s
+Write: 0.80 GB/s</title></rect><rect x="174.7" y="10" width="2.6" height="134" class="hit"><title>t = 26.2 s
+Read: 0.55 GB/s
+Write: 0.93 GB/s</title></rect><rect x="177.3" y="10" width="2.6" height="134" class="hit"><title>t = 26.7 s
+Read: 0.52 GB/s
+Write: 0.91 GB/s</title></rect><rect x="179.9" y="10" width="2.6" height="134" class="hit"><title>t = 27.3 s
+Read: 1.51 GB/s
+Write: 1.74 GB/s</title></rect><rect x="182.5" y="10" width="2.6" height="134" class="hit"><title>t = 27.8 s
+Read: 1.38 GB/s
+Write: 1.74 GB/s</title></rect><rect x="185.1" y="10" width="2.6" height="134" class="hit"><title>t = 28.3 s
+Read: 1.50 GB/s
+Write: 1.79 GB/s</title></rect><rect x="187.7" y="10" width="2.6" height="134" class="hit"><title>t = 28.8 s
+Read: 1.51 GB/s
+Write: 1.87 GB/s</title></rect><rect x="190.3" y="10" width="2.6" height="134" class="hit"><title>t = 29.3 s
+Read: 0.42 GB/s
+Write: 12.31 GB/s</title></rect><rect x="193.0" y="10" width="2.6" height="134" class="hit"><title>t = 29.8 s
+Read: 0.08 GB/s
+Write: 18.06 GB/s</title></rect><rect x="195.6" y="10" width="2.6" height="134" class="hit"><title>t = 30.3 s
+Read: 0.12 GB/s
+Write: 18.18 GB/s</title></rect><rect x="198.2" y="10" width="2.6" height="134" class="hit"><title>t = 30.8 s
+Read: 0.06 GB/s
+Write: 18.11 GB/s</title></rect><rect x="200.9" y="10" width="2.7" height="134" class="hit"><title>t = 31.3 s
+Read: 0.08 GB/s
+Write: 18.39 GB/s</title></rect><rect x="203.5" y="10" width="2.6" height="134" class="hit"><title>t = 31.8 s
+Read: 0.09 GB/s
+Write: 18.64 GB/s</title></rect><rect x="206.2" y="10" width="2.6" height="134" class="hit"><title>t = 32.3 s
+Read: 0.10 GB/s
+Write: 18.10 GB/s</title></rect><rect x="208.8" y="10" width="2.6" height="134" class="hit"><title>t = 32.8 s
+Read: 0.08 GB/s
+Write: 18.15 GB/s</title></rect><rect x="211.5" y="10" width="2.7" height="134" class="hit"><title>t = 33.3 s
+Read: 0.06 GB/s
+Write: 18.18 GB/s</title></rect><rect x="214.1" y="10" width="2.6" height="134" class="hit"><title>t = 33.9 s
+Read: 0.06 GB/s
+Write: 18.10 GB/s</title></rect><rect x="216.8" y="10" width="2.6" height="134" class="hit"><title>t = 34.4 s
+Read: 0.06 GB/s
+Write: 18.10 GB/s</title></rect><rect x="219.4" y="10" width="2.6" height="134" class="hit"><title>t = 34.9 s
+Read: 0.08 GB/s
+Write: 17.92 GB/s</title></rect><rect x="222.0" y="10" width="2.6" height="134" class="hit"><title>t = 35.4 s
+Read: 0.06 GB/s
+Write: 18.17 GB/s</title></rect><rect x="224.7" y="10" width="2.6" height="134" class="hit"><title>t = 35.9 s
+Read: 0.06 GB/s
+Write: 18.29 GB/s</title></rect><rect x="227.3" y="10" width="2.6" height="134" class="hit"><title>t = 36.4 s
+Read: 0.05 GB/s
+Write: 18.22 GB/s</title></rect><rect x="229.9" y="10" width="2.6" height="134" class="hit"><title>t = 36.9 s
+Read: 0.05 GB/s
+Write: 18.16 GB/s</title></rect><rect x="232.5" y="10" width="2.7" height="134" class="hit"><title>t = 37.4 s
+Read: 0.10 GB/s
+Write: 17.90 GB/s</title></rect><rect x="235.2" y="10" width="2.6" height="134" class="hit"><title>t = 37.9 s
+Read: 0.31 GB/s
+Write: 17.22 GB/s</title></rect><rect x="237.8" y="10" width="2.6" height="134" class="hit"><title>t = 38.4 s
+Read: 0.26 GB/s
+Write: 6.66 GB/s</title></rect><rect x="240.4" y="10" width="2.6" height="134" class="hit"><title>t = 38.9 s
+Read: 0.07 GB/s
+Write: 0.44 GB/s</title></rect><rect x="243.0" y="10" width="2.6" height="134" class="hit"><title>t = 39.4 s
+Read: 0.08 GB/s
+Write: 0.43 GB/s</title></rect><rect x="245.6" y="10" width="2.6" height="134" class="hit"><title>t = 39.9 s
+Read: 0.08 GB/s
+Write: 0.45 GB/s</title></rect><rect x="248.2" y="10" width="2.6" height="134" class="hit"><title>t = 40.4 s
+Read: 0.10 GB/s
+Write: 0.43 GB/s</title></rect><rect x="250.8" y="10" width="2.6" height="134" class="hit"><title>t = 40.9 s
+Read: 0.02 GB/s
+Write: 0.44 GB/s</title></rect><rect x="253.4" y="10" width="2.6" height="134" class="hit"><title>t = 41.4 s
+Read: 0.03 GB/s
+Write: 0.42 GB/s</title></rect><rect x="256.0" y="10" width="2.6" height="134" class="hit"><title>t = 41.9 s
+Read: 0.05 GB/s
+Write: 0.43 GB/s</title></rect><rect x="258.6" y="10" width="2.6" height="134" class="hit"><title>t = 42.4 s
+Read: 0.17 GB/s
+Write: 0.50 GB/s</title></rect><rect x="261.2" y="10" width="2.6" height="134" class="hit"><title>t = 42.9 s
+Read: 0.24 GB/s
+Write: 0.60 GB/s</title></rect><rect x="263.8" y="10" width="2.6" height="134" class="hit"><title>t = 43.4 s
+Read: 0.32 GB/s
+Write: 0.62 GB/s</title></rect><rect x="266.4" y="10" width="2.6" height="134" class="hit"><title>t = 43.9 s
+Read: 0.37 GB/s
+Write: 0.75 GB/s</title></rect><rect x="269.0" y="10" width="2.6" height="134" class="hit"><title>t = 44.5 s
+Read: 0.37 GB/s
+Write: 0.77 GB/s</title></rect><rect x="271.6" y="10" width="2.6" height="134" class="hit"><title>t = 45.0 s
+Read: 0.37 GB/s
+Write: 0.74 GB/s</title></rect><rect x="274.2" y="10" width="2.6" height="134" class="hit"><title>t = 45.5 s
+Read: 0.49 GB/s
+Write: 0.87 GB/s</title></rect><rect x="276.8" y="10" width="2.6" height="134" class="hit"><title>t = 46.0 s
+Read: 0.50 GB/s
+Write: 0.91 GB/s</title></rect><rect x="279.4" y="10" width="2.6" height="134" class="hit"><title>t = 46.5 s
+Read: 0.95 GB/s
+Write: 1.28 GB/s</title></rect><rect x="282.1" y="10" width="2.6" height="134" class="hit"><title>t = 47.0 s
+Read: 1.46 GB/s
+Write: 1.79 GB/s</title></rect><rect x="284.7" y="10" width="2.6" height="134" class="hit"><title>t = 47.5 s
+Read: 1.58 GB/s
+Write: 1.96 GB/s</title></rect><rect x="287.3" y="10" width="2.6" height="134" class="hit"><title>t = 48.0 s
+Read: 1.20 GB/s
+Write: 1.48 GB/s</title></rect><rect x="289.9" y="10" width="2.7" height="134" class="hit"><title>t = 48.5 s
+Read: 2.30 GB/s
+Write: 5.72 GB/s</title></rect><rect x="292.6" y="10" width="2.7" height="134" class="hit"><title>t = 49.0 s
+Read: 2.95 GB/s
+Write: 10.93 GB/s</title></rect><rect x="295.3" y="10" width="2.6" height="134" class="hit"><title>t = 49.5 s
+Read: 3.17 GB/s
+Write: 11.43 GB/s</title></rect><rect x="297.9" y="10" width="2.6" height="134" class="hit"><title>t = 50.0 s
+Read: 3.15 GB/s
+Write: 11.24 GB/s</title></rect><rect x="300.5" y="10" width="2.6" height="134" class="hit"><title>t = 50.5 s
+Read: 3.12 GB/s
+Write: 11.40 GB/s</title></rect><rect x="303.2" y="10" width="2.6" height="134" class="hit"><title>t = 51.0 s
+Read: 2.99 GB/s
+Write: 10.90 GB/s</title></rect><rect x="305.8" y="10" width="2.6" height="134" class="hit"><title>t = 51.6 s
+Read: 2.96 GB/s
+Write: 11.30 GB/s</title></rect><rect x="308.5" y="10" width="2.7" height="134" class="hit"><title>t = 52.1 s
+Read: 3.06 GB/s
+Write: 10.88 GB/s</title></rect><rect x="311.1" y="10" width="2.7" height="134" class="hit"><title>t = 52.6 s
+Read: 3.17 GB/s
+Write: 11.19 GB/s</title></rect><rect x="313.8" y="10" width="2.6" height="134" class="hit"><title>t = 53.1 s
+Read: 3.12 GB/s
+Write: 11.36 GB/s</title></rect><rect x="316.4" y="10" width="2.6" height="134" class="hit"><title>t = 53.6 s
+Read: 2.96 GB/s
+Write: 10.95 GB/s</title></rect><rect x="319.1" y="10" width="2.6" height="134" class="hit"><title>t = 54.1 s
+Read: 3.06 GB/s
+Write: 11.20 GB/s</title></rect><rect x="321.7" y="10" width="2.6" height="134" class="hit"><title>t = 54.6 s
+Read: 2.95 GB/s
+Write: 11.05 GB/s</title></rect><rect x="324.3" y="10" width="2.6" height="134" class="hit"><title>t = 55.1 s
+Read: 3.01 GB/s
+Write: 11.16 GB/s</title></rect><rect x="327.0" y="10" width="2.7" height="134" class="hit"><title>t = 55.6 s
+Read: 3.07 GB/s
+Write: 11.40 GB/s</title></rect><rect x="329.6" y="10" width="2.7" height="134" class="hit"><title>t = 56.2 s
+Read: 3.03 GB/s
+Write: 11.36 GB/s</title></rect><rect x="332.3" y="10" width="2.6" height="134" class="hit"><title>t = 56.7 s
+Read: 3.07 GB/s
+Write: 11.14 GB/s</title></rect><rect x="334.9" y="10" width="2.6" height="134" class="hit"><title>t = 57.2 s
+Read: 3.02 GB/s
+Write: 10.95 GB/s</title></rect><rect x="337.5" y="10" width="2.6" height="134" class="hit"><title>t = 57.7 s
+Read: 1.34 GB/s
+Write: 4.34 GB/s</title></rect><rect x="340.2" y="10" width="2.6" height="134" class="hit"><title>t = 58.2 s
+Read: 0.15 GB/s
+Write: 0.47 GB/s</title></rect><rect x="342.8" y="10" width="2.6" height="134" class="hit"><title>t = 58.7 s
+Read: 0.11 GB/s
+Write: 0.45 GB/s</title></rect><rect x="345.4" y="10" width="2.6" height="134" class="hit"><title>t = 59.2 s
+Read: 0.03 GB/s
+Write: 0.43 GB/s</title></rect><rect x="348.0" y="10" width="2.6" height="134" class="hit"><title>t = 59.7 s
+Read: 0.03 GB/s
+Write: 0.43 GB/s</title></rect><rect x="350.6" y="10" width="2.6" height="134" class="hit"><title>t = 60.2 s
+Read: 0.08 GB/s
+Write: 0.43 GB/s</title></rect><rect x="353.2" y="10" width="2.6" height="134" class="hit"><title>t = 60.7 s
+Read: 0.03 GB/s
+Write: 0.42 GB/s</title></rect><rect x="355.8" y="10" width="2.6" height="134" class="hit"><title>t = 61.2 s
+Read: 0.05 GB/s
+Write: 0.43 GB/s</title></rect><rect x="358.4" y="10" width="2.6" height="134" class="hit"><title>t = 61.7 s
+Read: 0.06 GB/s
+Write: 0.44 GB/s</title></rect><rect x="361.0" y="10" width="2.6" height="134" class="hit"><title>t = 62.2 s
+Read: 0.07 GB/s
+Write: 0.44 GB/s</title></rect><rect x="363.6" y="10" width="2.6" height="134" class="hit"><title>t = 62.7 s
+Read: 0.03 GB/s
+Write: 0.43 GB/s</title></rect><rect x="366.2" y="10" width="2.6" height="134" class="hit"><title>t = 63.2 s
+Read: 0.04 GB/s
+Write: 0.44 GB/s</title></rect><rect x="368.8" y="10" width="2.6" height="134" class="hit"><title>t = 63.7 s
+Read: 0.02 GB/s
+Write: 0.43 GB/s</title></rect><rect x="371.4" y="10" width="2.6" height="134" class="hit"><title>t = 64.2 s
+Read: 0.05 GB/s
+Write: 0.42 GB/s</title></rect><rect x="374.0" y="10" width="2.6" height="134" class="hit"><title>t = 64.7 s
+Read: 0.07 GB/s
+Write: 0.43 GB/s</title></rect><rect x="376.6" y="10" width="2.6" height="134" class="hit"><title>t = 65.2 s
+Read: 0.03 GB/s
+Write: 0.43 GB/s</title></rect><rect x="379.2" y="10" width="2.6" height="134" class="hit"><title>t = 65.7 s
+Read: 0.04 GB/s
+Write: 0.43 GB/s</title></rect><rect x="381.8" y="10" width="2.6" height="134" class="hit"><title>t = 66.2 s
+Read: 0.11 GB/s
+Write: 0.44 GB/s</title></rect><rect x="384.4" y="10" width="2.6" height="134" class="hit"><title>t = 66.7 s
+Read: 0.04 GB/s
+Write: 0.43 GB/s</title></rect><rect x="387.0" y="10" width="2.6" height="134" class="hit"><title>t = 67.2 s
+Read: 0.06 GB/s
+Write: 0.43 GB/s</title></rect><rect x="389.6" y="10" width="2.6" height="134" class="hit"><title>t = 67.7 s
+Read: 0.30 GB/s
+Write: 0.50 GB/s</title></rect><rect x="392.2" y="10" width="2.6" height="134" class="hit"><title>t = 68.2 s
+Read: 0.06 GB/s
+Write: 0.44 GB/s</title></rect><rect x="394.9" y="10" width="2.6" height="134" class="hit"><title>t = 68.7 s
+Read: 0.04 GB/s
+Write: 0.42 GB/s</title></rect><rect x="397.5" y="10" width="2.6" height="134" class="hit"><title>t = 69.2 s
+Read: 0.03 GB/s
+Write: 0.43 GB/s</title></rect><rect x="400.1" y="10" width="2.6" height="134" class="hit"><title>t = 69.7 s
+Read: 0.04 GB/s
+Write: 0.43 GB/s</title></rect><rect x="402.7" y="10" width="2.6" height="134" class="hit"><title>t = 70.2 s
+Read: 0.11 GB/s
+Write: 0.44 GB/s</title></rect><rect x="405.3" y="10" width="2.6" height="134" class="hit"><title>t = 70.7 s
+Read: 0.06 GB/s
+Write: 0.44 GB/s</title></rect><rect x="407.9" y="10" width="2.6" height="134" class="hit"><title>t = 71.2 s
+Read: 0.03 GB/s
+Write: 0.42 GB/s</title></rect><rect x="410.5" y="10" width="2.6" height="134" class="hit"><title>t = 71.7 s
+Read: 0.04 GB/s
+Write: 0.42 GB/s</title></rect><rect x="413.1" y="10" width="2.6" height="134" class="hit"><title>t = 72.2 s
+Read: 0.07 GB/s
+Write: 0.43 GB/s</title></rect><rect x="415.7" y="10" width="2.6" height="134" class="hit"><title>t = 72.8 s
+Read: 0.05 GB/s
+Write: 0.43 GB/s</title></rect><rect x="418.3" y="10" width="2.6" height="134" class="hit"><title>t = 73.3 s
+Read: 0.08 GB/s
+Write: 0.43 GB/s</title></rect><rect x="420.9" y="10" width="2.6" height="134" class="hit"><title>t = 73.8 s
+Read: 0.05 GB/s
+Write: 0.44 GB/s</title></rect><rect x="423.5" y="10" width="2.6" height="134" class="hit"><title>t = 74.3 s
+Read: 0.03 GB/s
+Write: 0.44 GB/s</title></rect><rect x="426.1" y="10" width="2.6" height="134" class="hit"><title>t = 74.8 s
+Read: 0.04 GB/s
+Write: 0.43 GB/s</title></rect><rect x="428.7" y="10" width="1.3" height="134" class="hit"><title>t = 75.3 s
+Read: 0.04 GB/s
+Write: 0.42 GB/s</title></rect><line x1="40" x2="430" y1="144" y2="144" class="axis"/></svg></div><div class="mini"><div class="minih">Channel 3 <span class="mute">· slot C</span></div><svg viewBox="0 0 440 170" width="100%" role="img" class="chart"><rect x="58.1" y="10" width="31.3" height="134" class="band-init"/><rect x="89.5" y="10" width="47.4" height="134" class="band-run"/><rect x="158.0" y="10" width="33.7" height="134" class="band-init"/><rect x="191.7" y="10" width="44.8" height="134" class="band-run"/><rect x="258.6" y="10" width="32.7" height="134" class="band-init"/><rect x="291.3" y="10" width="44.9" height="134" class="band-run"/><line x1="40" x2="430" y1="144.0" y2="144.0" class="grid"/><text x="34" y="148.0" text-anchor="end" class="tick">0</text><line x1="40" x2="430" y1="110.5" y2="110.5" class="grid"/><text x="34" y="114.5" text-anchor="end" class="tick">7</text><line x1="40" x2="430" y1="77.0" y2="77.0" class="grid"/><text x="34" y="81.0" text-anchor="end" class="tick">14</text><line x1="40" x2="430" y1="43.5" y2="43.5" class="grid"/><text x="34" y="47.5" text-anchor="end" class="tick">20</text><line x1="40" x2="430" y1="10.0" y2="10.0" class="grid"/><text x="34" y="14.0" text-anchor="end" class="tick">27</text><text x="40.0" y="162" text-anchor="middle" class="tick">0s</text><text x="91.8" y="162" text-anchor="middle" class="tick">10s</text><text x="143.6" y="162" text-anchor="middle" class="tick">20s</text><text x="195.5" y="162" text-anchor="middle" class="tick">30s</text><text x="247.3" y="162" text-anchor="middle" class="tick">40s</text><text x="299.1" y="162" text-anchor="middle" class="tick">50s</text><text x="350.9" y="162" text-anchor="middle" class="tick">60s</text><text x="402.7" y="162" text-anchor="middle" class="tick">70s</text><line x1="40" x2="430" y1="16.9" y2="16.9" class="peak"/><text x="426" y="12.9" text-anchor="end" class="tick">peak 25.6</text><polyline points="40.0,143.9 42.6,144.0 45.2,144.0 47.8,143.9 50.4,143.9 53.0,143.9 55.6,143.9 58.2,143.9 60.8,141.8 63.4,141.8 66.0,140.6 68.6,140.6 71.2,139.7 73.8,140.0 76.4,140.0 79.0,138.0 81.6,138.0 84.2,139.0 86.8,137.2 89.4,139.6 92.0,89.7 94.7,82.9 97.3,82.3 100.0,80.9 102.6,82.8 105.2,81.7 107.9,82.0 110.5,82.5 113.1,81.9 115.8,82.7 118.4,82.4 121.0,82.8 123.7,81.2 126.4,83.5 129.0,81.5 131.6,82.8 134.3,83.3 136.9,83.6 139.5,143.6 142.1,143.9 144.7,143.8 147.3,144.0 149.9,144.0 152.5,144.0 155.1,143.9 157.7,143.9 160.3,142.0 162.9,141.6 165.5,140.8 168.1,140.9 170.7,140.3 173.4,140.1 176.0,139.9 178.6,138.3 181.2,139.5 183.8,137.3 186.4,139.0 189.0,139.1 191.7,141.1 194.3,143.9 196.9,143.8 199.6,143.9 202.2,143.9 204.9,143.9 207.5,143.8 210.1,143.8 212.8,143.9 215.4,143.9 218.1,143.9 220.7,143.8 223.3,143.9 226.0,143.9 228.6,143.9 231.2,143.9 233.9,143.7 236.5,143.2 239.1,143.4 241.7,143.9 244.3,143.9 246.9,143.8 249.5,143.9 252.1,144.0 254.7,144.0 257.3,143.9 259.9,142.9 262.5,141.5 265.1,141.4 267.7,140.7 270.3,140.1 272.9,140.1 275.5,139.6 278.1,139.5 280.7,138.6 283.4,138.2 286.0,139.5 288.6,136.5 291.2,130.3 293.9,112.3 296.6,112.8 299.2,113.1 301.9,112.4 304.5,113.2 307.1,112.4 309.8,112.9 312.5,112.9 315.1,112.4 317.7,112.7 320.4,112.7 323.0,112.7 325.7,112.7 328.3,112.5 331.0,112.6 333.6,112.4 336.2,112.6 338.8,132.1 341.5,143.7 344.1,143.9 346.7,143.9 349.3,144.0 351.9,143.8 354.5,144.0 357.1,144.0 359.7,143.9 362.3,143.9 364.9,144.0 367.5,144.0 370.1,144.0 372.7,144.0 375.3,143.9 377.9,143.9 380.5,144.0 383.1,143.9 385.7,144.0 388.3,144.0 390.9,143.1 393.6,143.8 396.2,144.0 398.8,144.0 401.4,144.0 404.0,143.9 406.6,143.9 409.2,144.0 411.8,144.0 414.4,143.9 417.0,144.0 419.6,143.9 422.2,143.9 424.8,144.0 427.4,144.0 430.0,144.0" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><polyline points="40.0,143.3 42.6,143.3 45.2,143.3 47.8,143.3 50.4,143.3 53.0,143.3 55.6,143.3 58.2,143.3 60.8,141.6 63.4,141.4 66.0,140.0 68.6,140.3 71.2,139.3 73.8,139.5 76.4,139.4 79.0,138.2 81.6,137.7 84.2,138.4 86.8,136.9 89.4,139.1 92.0,142.8 94.7,143.3 97.3,143.4 100.0,143.5 102.6,143.3 105.2,143.3 107.9,143.4 110.5,143.5 113.1,143.5 115.8,143.5 118.4,143.5 121.0,143.4 123.7,143.4 126.4,143.5 129.0,143.4 131.6,143.4 134.3,143.2 136.9,143.4 139.5,143.3 142.1,143.3 144.7,143.2 147.3,143.3 149.9,143.3 152.5,143.3 155.1,143.3 157.7,143.3 160.3,141.8 162.9,141.3 165.5,140.2 168.1,140.5 170.7,139.9 173.4,139.6 176.0,139.2 178.6,137.8 181.2,138.8 183.8,137.2 186.4,138.4 189.0,138.5 191.7,86.3 194.3,56.8 196.9,59.6 199.6,57.5 202.2,57.4 204.9,58.0 207.5,58.2 210.1,59.5 212.8,58.2 215.4,58.5 218.1,58.7 220.7,57.8 223.3,57.4 226.0,61.6 228.6,58.2 231.2,57.8 233.9,58.9 236.5,63.6 239.1,114.0 241.7,143.2 244.3,143.3 246.9,143.3 249.5,143.3 252.1,143.3 254.7,143.3 257.3,143.3 259.9,142.4 262.5,141.2 265.1,141.0 267.7,140.3 270.3,139.5 272.9,139.6 275.5,139.2 278.1,138.8 280.7,137.6 283.4,137.7 286.0,138.8 288.6,136.2 291.2,121.5 293.9,91.6 296.6,92.3 299.2,93.0 301.9,91.3 304.5,91.7 307.1,92.5 309.8,92.8 312.5,90.6 315.1,92.3 317.7,92.2 320.4,91.3 323.0,92.9 325.7,92.1 328.3,91.9 331.0,90.7 333.6,91.4 336.2,92.2 338.8,125.7 341.5,143.2 344.1,143.3 346.7,143.3 349.3,143.3 351.9,143.3 354.5,143.3 357.1,143.3 359.7,143.3 362.3,143.3 364.9,143.3 367.5,143.3 370.1,143.3 372.7,143.3 375.3,143.3 377.9,143.3 380.5,143.3 383.1,143.3 385.7,143.4 388.3,143.3 390.9,142.9 393.6,143.2 396.2,143.3 398.8,143.3 401.4,143.3 404.0,143.3 406.6,143.3 409.2,143.3 411.8,143.3 414.4,143.3 417.0,143.3 419.6,143.3 422.2,143.3 424.8,143.3 427.4,143.3 430.0,143.3" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><rect x="40.0" y="10" width="1.3" height="134" class="hit"><title>t = 0.0 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="41.3" y="10" width="2.6" height="134" class="hit"><title>t = 0.5 s
+Read: 0.00 GB/s
+Write: 0.14 GB/s</title></rect><rect x="43.9" y="10" width="2.6" height="134" class="hit"><title>t = 1.0 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="46.5" y="10" width="2.6" height="134" class="hit"><title>t = 1.5 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="49.1" y="10" width="2.6" height="134" class="hit"><title>t = 2.0 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="51.7" y="10" width="2.6" height="134" class="hit"><title>t = 2.5 s
+Read: 0.01 GB/s
+Write: 0.15 GB/s</title></rect><rect x="54.3" y="10" width="2.6" height="134" class="hit"><title>t = 3.0 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="56.9" y="10" width="2.6" height="134" class="hit"><title>t = 3.5 s
+Read: 0.03 GB/s
+Write: 0.13 GB/s</title></rect><rect x="59.5" y="10" width="2.6" height="134" class="hit"><title>t = 4.0 s
+Read: 0.44 GB/s
+Write: 0.48 GB/s</title></rect><rect x="62.1" y="10" width="2.6" height="134" class="hit"><title>t = 4.5 s
+Read: 0.44 GB/s
+Write: 0.52 GB/s</title></rect><rect x="64.7" y="10" width="2.6" height="134" class="hit"><title>t = 5.0 s
+Read: 0.68 GB/s
+Write: 0.80 GB/s</title></rect><rect x="67.3" y="10" width="2.6" height="134" class="hit"><title>t = 5.5 s
+Read: 0.69 GB/s
+Write: 0.74 GB/s</title></rect><rect x="69.9" y="10" width="2.6" height="134" class="hit"><title>t = 6.0 s
+Read: 0.86 GB/s
+Write: 0.94 GB/s</title></rect><rect x="72.5" y="10" width="2.6" height="134" class="hit"><title>t = 6.5 s
+Read: 0.80 GB/s
+Write: 0.90 GB/s</title></rect><rect x="75.1" y="10" width="2.6" height="134" class="hit"><title>t = 7.0 s
+Read: 0.82 GB/s
+Write: 0.93 GB/s</title></rect><rect x="77.7" y="10" width="2.6" height="134" class="hit"><title>t = 7.5 s
+Read: 1.22 GB/s
+Write: 1.17 GB/s</title></rect><rect x="80.3" y="10" width="2.6" height="134" class="hit"><title>t = 8.0 s
+Read: 1.21 GB/s
+Write: 1.26 GB/s</title></rect><rect x="82.9" y="10" width="2.6" height="134" class="hit"><title>t = 8.5 s
+Read: 1.00 GB/s
+Write: 1.13 GB/s</title></rect><rect x="85.5" y="10" width="2.6" height="134" class="hit"><title>t = 9.0 s
+Read: 1.36 GB/s
+Write: 1.43 GB/s</title></rect><rect x="88.1" y="10" width="2.6" height="134" class="hit"><title>t = 9.5 s
+Read: 0.88 GB/s
+Write: 0.98 GB/s</title></rect><rect x="90.7" y="10" width="2.6" height="134" class="hit"><title>t = 10.0 s
+Read: 10.94 GB/s
+Write: 0.24 GB/s</title></rect><rect x="93.4" y="10" width="2.6" height="134" class="hit"><title>t = 10.6 s
+Read: 12.31 GB/s
+Write: 0.13 GB/s</title></rect><rect x="96.0" y="10" width="2.6" height="134" class="hit"><title>t = 11.1 s
+Read: 12.42 GB/s
+Write: 0.11 GB/s</title></rect><rect x="98.6" y="10" width="2.6" height="134" class="hit"><title>t = 11.6 s
+Read: 12.72 GB/s
+Write: 0.10 GB/s</title></rect><rect x="101.3" y="10" width="2.6" height="134" class="hit"><title>t = 12.1 s
+Read: 12.33 GB/s
+Write: 0.14 GB/s</title></rect><rect x="103.9" y="10" width="2.6" height="134" class="hit"><title>t = 12.6 s
+Read: 12.55 GB/s
+Write: 0.13 GB/s</title></rect><rect x="106.5" y="10" width="2.6" height="134" class="hit"><title>t = 13.1 s
+Read: 12.49 GB/s
+Write: 0.12 GB/s</title></rect><rect x="109.2" y="10" width="2.6" height="134" class="hit"><title>t = 13.6 s
+Read: 12.40 GB/s
+Write: 0.11 GB/s</title></rect><rect x="111.8" y="10" width="2.6" height="134" class="hit"><title>t = 14.1 s
+Read: 12.50 GB/s
+Write: 0.11 GB/s</title></rect><rect x="114.4" y="10" width="2.6" height="134" class="hit"><title>t = 14.6 s
+Read: 12.35 GB/s
+Write: 0.11 GB/s</title></rect><rect x="117.1" y="10" width="2.6" height="134" class="hit"><title>t = 15.1 s
+Read: 12.41 GB/s
+Write: 0.10 GB/s</title></rect><rect x="119.7" y="10" width="2.6" height="134" class="hit"><title>t = 15.6 s
+Read: 12.34 GB/s
+Write: 0.11 GB/s</title></rect><rect x="122.4" y="10" width="2.7" height="134" class="hit"><title>t = 16.2 s
+Read: 12.66 GB/s
+Write: 0.13 GB/s</title></rect><rect x="125.0" y="10" width="2.7" height="134" class="hit"><title>t = 16.7 s
+Read: 12.19 GB/s
+Write: 0.11 GB/s</title></rect><rect x="127.7" y="10" width="2.6" height="134" class="hit"><title>t = 17.2 s
+Read: 12.60 GB/s
+Write: 0.11 GB/s</title></rect><rect x="130.3" y="10" width="2.6" height="134" class="hit"><title>t = 17.7 s
+Read: 12.33 GB/s
+Write: 0.13 GB/s</title></rect><rect x="133.0" y="10" width="2.6" height="134" class="hit"><title>t = 18.2 s
+Read: 12.23 GB/s
+Write: 0.16 GB/s</title></rect><rect x="135.6" y="10" width="2.6" height="134" class="hit"><title>t = 18.7 s
+Read: 12.17 GB/s
+Write: 0.12 GB/s</title></rect><rect x="138.2" y="10" width="2.6" height="134" class="hit"><title>t = 19.2 s
+Read: 0.08 GB/s
+Write: 0.15 GB/s</title></rect><rect x="140.8" y="10" width="2.6" height="134" class="hit"><title>t = 19.7 s
+Read: 0.02 GB/s
+Write: 0.15 GB/s</title></rect><rect x="143.4" y="10" width="2.6" height="134" class="hit"><title>t = 20.2 s
+Read: 0.04 GB/s
+Write: 0.16 GB/s</title></rect><rect x="146.0" y="10" width="2.6" height="134" class="hit"><title>t = 20.7 s
+Read: 0.01 GB/s
+Write: 0.15 GB/s</title></rect><rect x="148.6" y="10" width="2.6" height="134" class="hit"><title>t = 21.2 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="151.2" y="10" width="2.6" height="134" class="hit"><title>t = 21.7 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="153.8" y="10" width="2.6" height="134" class="hit"><title>t = 22.2 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="156.4" y="10" width="2.6" height="134" class="hit"><title>t = 22.7 s
+Read: 0.02 GB/s
+Write: 0.13 GB/s</title></rect><rect x="159.0" y="10" width="2.6" height="134" class="hit"><title>t = 23.2 s
+Read: 0.41 GB/s
+Write: 0.44 GB/s</title></rect><rect x="161.6" y="10" width="2.6" height="134" class="hit"><title>t = 23.7 s
+Read: 0.48 GB/s
+Write: 0.55 GB/s</title></rect><rect x="164.2" y="10" width="2.6" height="134" class="hit"><title>t = 24.2 s
+Read: 0.64 GB/s
+Write: 0.76 GB/s</title></rect><rect x="166.8" y="10" width="2.6" height="134" class="hit"><title>t = 24.7 s
+Read: 0.63 GB/s
+Write: 0.71 GB/s</title></rect><rect x="169.4" y="10" width="2.6" height="134" class="hit"><title>t = 25.2 s
+Read: 0.74 GB/s
+Write: 0.84 GB/s</title></rect><rect x="172.1" y="10" width="2.6" height="134" class="hit"><title>t = 25.7 s
+Read: 0.80 GB/s
+Write: 0.90 GB/s</title></rect><rect x="174.7" y="10" width="2.6" height="134" class="hit"><title>t = 26.2 s
+Read: 0.82 GB/s
+Write: 0.96 GB/s</title></rect><rect x="177.3" y="10" width="2.6" height="134" class="hit"><title>t = 26.7 s
+Read: 1.15 GB/s
+Write: 1.25 GB/s</title></rect><rect x="179.9" y="10" width="2.6" height="134" class="hit"><title>t = 27.3 s
+Read: 0.90 GB/s
+Write: 1.05 GB/s</title></rect><rect x="182.5" y="10" width="2.6" height="134" class="hit"><title>t = 27.8 s
+Read: 1.36 GB/s
+Write: 1.37 GB/s</title></rect><rect x="185.1" y="10" width="2.6" height="134" class="hit"><title>t = 28.3 s
+Read: 1.00 GB/s
+Write: 1.13 GB/s</title></rect><rect x="187.7" y="10" width="2.6" height="134" class="hit"><title>t = 28.8 s
+Read: 0.99 GB/s
+Write: 1.11 GB/s</title></rect><rect x="190.3" y="10" width="2.6" height="134" class="hit"><title>t = 29.3 s
+Read: 0.58 GB/s
+Write: 11.62 GB/s</title></rect><rect x="193.0" y="10" width="2.6" height="134" class="hit"><title>t = 29.8 s
+Read: 0.03 GB/s
+Write: 17.57 GB/s</title></rect><rect x="195.6" y="10" width="2.6" height="134" class="hit"><title>t = 30.3 s
+Read: 0.03 GB/s
+Write: 17.02 GB/s</title></rect><rect x="198.2" y="10" width="2.6" height="134" class="hit"><title>t = 30.8 s
+Read: 0.02 GB/s
+Write: 17.42 GB/s</title></rect><rect x="200.9" y="10" width="2.7" height="134" class="hit"><title>t = 31.3 s
+Read: 0.03 GB/s
+Write: 17.44 GB/s</title></rect><rect x="203.5" y="10" width="2.6" height="134" class="hit"><title>t = 31.8 s
+Read: 0.03 GB/s
+Write: 17.32 GB/s</title></rect><rect x="206.2" y="10" width="2.6" height="134" class="hit"><title>t = 32.3 s
+Read: 0.04 GB/s
+Write: 17.29 GB/s</title></rect><rect x="208.8" y="10" width="2.6" height="134" class="hit"><title>t = 32.8 s
+Read: 0.03 GB/s
+Write: 17.03 GB/s</title></rect><rect x="211.5" y="10" width="2.7" height="134" class="hit"><title>t = 33.3 s
+Read: 0.03 GB/s
+Write: 17.28 GB/s</title></rect><rect x="214.1" y="10" width="2.6" height="134" class="hit"><title>t = 33.9 s
+Read: 0.03 GB/s
+Write: 17.22 GB/s</title></rect><rect x="216.8" y="10" width="2.6" height="134" class="hit"><title>t = 34.4 s
+Read: 0.03 GB/s
+Write: 17.18 GB/s</title></rect><rect x="219.4" y="10" width="2.6" height="134" class="hit"><title>t = 34.9 s
+Read: 0.03 GB/s
+Write: 17.37 GB/s</title></rect><rect x="222.0" y="10" width="2.6" height="134" class="hit"><title>t = 35.4 s
+Read: 0.02 GB/s
+Write: 17.46 GB/s</title></rect><rect x="224.7" y="10" width="2.6" height="134" class="hit"><title>t = 35.9 s
+Read: 0.02 GB/s
+Write: 16.61 GB/s</title></rect><rect x="227.3" y="10" width="2.6" height="134" class="hit"><title>t = 36.4 s
+Read: 0.02 GB/s
+Write: 17.29 GB/s</title></rect><rect x="229.9" y="10" width="2.6" height="134" class="hit"><title>t = 36.9 s
+Read: 0.02 GB/s
+Write: 17.36 GB/s</title></rect><rect x="232.5" y="10" width="2.7" height="134" class="hit"><title>t = 37.4 s
+Read: 0.05 GB/s
+Write: 17.14 GB/s</title></rect><rect x="235.2" y="10" width="2.6" height="134" class="hit"><title>t = 37.9 s
+Read: 0.15 GB/s
+Write: 16.19 GB/s</title></rect><rect x="237.8" y="10" width="2.6" height="134" class="hit"><title>t = 38.4 s
+Read: 0.12 GB/s
+Write: 6.04 GB/s</title></rect><rect x="240.4" y="10" width="2.6" height="134" class="hit"><title>t = 38.9 s
+Read: 0.02 GB/s
+Write: 0.16 GB/s</title></rect><rect x="243.0" y="10" width="2.6" height="134" class="hit"><title>t = 39.4 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="245.6" y="10" width="2.6" height="134" class="hit"><title>t = 39.9 s
+Read: 0.03 GB/s
+Write: 0.15 GB/s</title></rect><rect x="248.2" y="10" width="2.6" height="134" class="hit"><title>t = 40.4 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="250.8" y="10" width="2.6" height="134" class="hit"><title>t = 40.9 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="253.4" y="10" width="2.6" height="134" class="hit"><title>t = 41.4 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="256.0" y="10" width="2.6" height="134" class="hit"><title>t = 41.9 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="258.6" y="10" width="2.6" height="134" class="hit"><title>t = 42.4 s
+Read: 0.22 GB/s
+Write: 0.31 GB/s</title></rect><rect x="261.2" y="10" width="2.6" height="134" class="hit"><title>t = 42.9 s
+Read: 0.50 GB/s
+Write: 0.57 GB/s</title></rect><rect x="263.8" y="10" width="2.6" height="134" class="hit"><title>t = 43.4 s
+Read: 0.52 GB/s
+Write: 0.61 GB/s</title></rect><rect x="266.4" y="10" width="2.6" height="134" class="hit"><title>t = 43.9 s
+Read: 0.67 GB/s
+Write: 0.75 GB/s</title></rect><rect x="269.0" y="10" width="2.6" height="134" class="hit"><title>t = 44.5 s
+Read: 0.78 GB/s
+Write: 0.90 GB/s</title></rect><rect x="271.6" y="10" width="2.6" height="134" class="hit"><title>t = 45.0 s
+Read: 0.79 GB/s
+Write: 0.90 GB/s</title></rect><rect x="274.2" y="10" width="2.6" height="134" class="hit"><title>t = 45.5 s
+Read: 0.88 GB/s
+Write: 0.97 GB/s</title></rect><rect x="276.8" y="10" width="2.6" height="134" class="hit"><title>t = 46.0 s
+Read: 0.90 GB/s
+Write: 1.05 GB/s</title></rect><rect x="279.4" y="10" width="2.6" height="134" class="hit"><title>t = 46.5 s
+Read: 1.09 GB/s
+Write: 1.28 GB/s</title></rect><rect x="282.1" y="10" width="2.6" height="134" class="hit"><title>t = 47.0 s
+Read: 1.18 GB/s
+Write: 1.28 GB/s</title></rect><rect x="284.7" y="10" width="2.6" height="134" class="hit"><title>t = 47.5 s
+Read: 0.91 GB/s
+Write: 1.05 GB/s</title></rect><rect x="287.3" y="10" width="2.6" height="134" class="hit"><title>t = 48.0 s
+Read: 1.50 GB/s
+Write: 1.57 GB/s</title></rect><rect x="289.9" y="10" width="2.7" height="134" class="hit"><title>t = 48.5 s
+Read: 2.76 GB/s
+Write: 4.54 GB/s</title></rect><rect x="292.6" y="10" width="2.7" height="134" class="hit"><title>t = 49.0 s
+Read: 6.40 GB/s
+Write: 10.55 GB/s</title></rect><rect x="295.3" y="10" width="2.6" height="134" class="hit"><title>t = 49.5 s
+Read: 6.30 GB/s
+Write: 10.42 GB/s</title></rect><rect x="297.9" y="10" width="2.6" height="134" class="hit"><title>t = 50.0 s
+Read: 6.23 GB/s
+Write: 10.27 GB/s</title></rect><rect x="300.5" y="10" width="2.6" height="134" class="hit"><title>t = 50.5 s
+Read: 6.37 GB/s
+Write: 10.61 GB/s</title></rect><rect x="303.2" y="10" width="2.6" height="134" class="hit"><title>t = 51.0 s
+Read: 6.20 GB/s
+Write: 10.54 GB/s</title></rect><rect x="305.8" y="10" width="2.6" height="134" class="hit"><title>t = 51.6 s
+Read: 6.37 GB/s
+Write: 10.38 GB/s</title></rect><rect x="308.5" y="10" width="2.7" height="134" class="hit"><title>t = 52.1 s
+Read: 6.27 GB/s
+Write: 10.32 GB/s</title></rect><rect x="311.1" y="10" width="2.7" height="134" class="hit"><title>t = 52.6 s
+Read: 6.27 GB/s
+Write: 10.76 GB/s</title></rect><rect x="313.8" y="10" width="2.6" height="134" class="hit"><title>t = 53.1 s
+Read: 6.37 GB/s
+Write: 10.41 GB/s</title></rect><rect x="316.4" y="10" width="2.6" height="134" class="hit"><title>t = 53.6 s
+Read: 6.30 GB/s
+Write: 10.43 GB/s</title></rect><rect x="319.1" y="10" width="2.6" height="134" class="hit"><title>t = 54.1 s
+Read: 6.31 GB/s
+Write: 10.61 GB/s</title></rect><rect x="321.7" y="10" width="2.6" height="134" class="hit"><title>t = 54.6 s
+Read: 6.30 GB/s
+Write: 10.29 GB/s</title></rect><rect x="324.3" y="10" width="2.6" height="134" class="hit"><title>t = 55.1 s
+Read: 6.31 GB/s
+Write: 10.45 GB/s</title></rect><rect x="327.0" y="10" width="2.7" height="134" class="hit"><title>t = 55.6 s
+Read: 6.34 GB/s
+Write: 10.49 GB/s</title></rect><rect x="329.6" y="10" width="2.7" height="134" class="hit"><title>t = 56.2 s
+Read: 6.32 GB/s
+Write: 10.74 GB/s</title></rect><rect x="332.3" y="10" width="2.6" height="134" class="hit"><title>t = 56.7 s
+Read: 6.37 GB/s
+Write: 10.61 GB/s</title></rect><rect x="334.9" y="10" width="2.6" height="134" class="hit"><title>t = 57.2 s
+Read: 6.33 GB/s
+Write: 10.43 GB/s</title></rect><rect x="337.5" y="10" width="2.6" height="134" class="hit"><title>t = 57.7 s
+Read: 2.40 GB/s
+Write: 3.68 GB/s</title></rect><rect x="340.2" y="10" width="2.6" height="134" class="hit"><title>t = 58.2 s
+Read: 0.06 GB/s
+Write: 0.16 GB/s</title></rect><rect x="342.8" y="10" width="2.6" height="134" class="hit"><title>t = 58.7 s
+Read: 0.02 GB/s
+Write: 0.15 GB/s</title></rect><rect x="345.4" y="10" width="2.6" height="134" class="hit"><title>t = 59.2 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="348.0" y="10" width="2.6" height="134" class="hit"><title>t = 59.7 s
+Read: 0.00 GB/s
+Write: 0.13 GB/s</title></rect><rect x="350.6" y="10" width="2.6" height="134" class="hit"><title>t = 60.2 s
+Read: 0.04 GB/s
+Write: 0.15 GB/s</title></rect><rect x="353.2" y="10" width="2.6" height="134" class="hit"><title>t = 60.7 s
+Read: 0.00 GB/s
+Write: 0.15 GB/s</title></rect><rect x="355.8" y="10" width="2.6" height="134" class="hit"><title>t = 61.2 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="358.4" y="10" width="2.6" height="134" class="hit"><title>t = 61.7 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="361.0" y="10" width="2.6" height="134" class="hit"><title>t = 62.2 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="363.6" y="10" width="2.6" height="134" class="hit"><title>t = 62.7 s
+Read: 0.00 GB/s
+Write: 0.13 GB/s</title></rect><rect x="366.2" y="10" width="2.6" height="134" class="hit"><title>t = 63.2 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="368.8" y="10" width="2.6" height="134" class="hit"><title>t = 63.7 s
+Read: 0.00 GB/s
+Write: 0.14 GB/s</title></rect><rect x="371.4" y="10" width="2.6" height="134" class="hit"><title>t = 64.2 s
+Read: 0.01 GB/s
+Write: 0.15 GB/s</title></rect><rect x="374.0" y="10" width="2.6" height="134" class="hit"><title>t = 64.7 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="376.6" y="10" width="2.6" height="134" class="hit"><title>t = 65.2 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="379.2" y="10" width="2.6" height="134" class="hit"><title>t = 65.7 s
+Read: 0.00 GB/s
+Write: 0.14 GB/s</title></rect><rect x="381.8" y="10" width="2.6" height="134" class="hit"><title>t = 66.2 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="384.4" y="10" width="2.6" height="134" class="hit"><title>t = 66.7 s
+Read: 0.00 GB/s
+Write: 0.13 GB/s</title></rect><rect x="387.0" y="10" width="2.6" height="134" class="hit"><title>t = 67.2 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="389.6" y="10" width="2.6" height="134" class="hit"><title>t = 67.7 s
+Read: 0.17 GB/s
+Write: 0.21 GB/s</title></rect><rect x="392.2" y="10" width="2.6" height="134" class="hit"><title>t = 68.2 s
+Read: 0.04 GB/s
+Write: 0.16 GB/s</title></rect><rect x="394.9" y="10" width="2.6" height="134" class="hit"><title>t = 68.7 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="397.5" y="10" width="2.6" height="134" class="hit"><title>t = 69.2 s
+Read: 0.00 GB/s
+Write: 0.13 GB/s</title></rect><rect x="400.1" y="10" width="2.6" height="134" class="hit"><title>t = 69.7 s
+Read: 0.00 GB/s
+Write: 0.14 GB/s</title></rect><rect x="402.7" y="10" width="2.6" height="134" class="hit"><title>t = 70.2 s
+Read: 0.02 GB/s
+Write: 0.14 GB/s</title></rect><rect x="405.3" y="10" width="2.6" height="134" class="hit"><title>t = 70.7 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="407.9" y="10" width="2.6" height="134" class="hit"><title>t = 71.2 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="410.5" y="10" width="2.6" height="134" class="hit"><title>t = 71.7 s
+Read: 0.00 GB/s
+Write: 0.15 GB/s</title></rect><rect x="413.1" y="10" width="2.6" height="134" class="hit"><title>t = 72.2 s
+Read: 0.02 GB/s
+Write: 0.15 GB/s</title></rect><rect x="415.7" y="10" width="2.6" height="134" class="hit"><title>t = 72.8 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="418.3" y="10" width="2.6" height="134" class="hit"><title>t = 73.3 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><rect x="420.9" y="10" width="2.6" height="134" class="hit"><title>t = 73.8 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="423.5" y="10" width="2.6" height="134" class="hit"><title>t = 74.3 s
+Read: 0.01 GB/s
+Write: 0.13 GB/s</title></rect><rect x="426.1" y="10" width="2.6" height="134" class="hit"><title>t = 74.8 s
+Read: 0.00 GB/s
+Write: 0.13 GB/s</title></rect><rect x="428.7" y="10" width="1.3" height="134" class="hit"><title>t = 75.3 s
+Read: 0.01 GB/s
+Write: 0.14 GB/s</title></rect><line x1="40" x2="430" y1="144" y2="144" class="axis"/></svg></div><div class="mini"><div class="minih">Channel 5 <span class="mute">· slot E</span></div><svg viewBox="0 0 440 170" width="100%" role="img" class="chart"><rect x="58.1" y="10" width="31.3" height="134" class="band-init"/><rect x="89.5" y="10" width="47.4" height="134" class="band-run"/><rect x="158.0" y="10" width="33.7" height="134" class="band-init"/><rect x="191.7" y="10" width="44.8" height="134" class="band-run"/><rect x="258.6" y="10" width="32.7" height="134" class="band-init"/><rect x="291.3" y="10" width="44.9" height="134" class="band-run"/><line x1="40" x2="430" y1="144.0" y2="144.0" class="grid"/><text x="34" y="148.0" text-anchor="end" class="tick">0</text><line x1="40" x2="430" y1="110.5" y2="110.5" class="grid"/><text x="34" y="114.5" text-anchor="end" class="tick">7</text><line x1="40" x2="430" y1="77.0" y2="77.0" class="grid"/><text x="34" y="81.0" text-anchor="end" class="tick">14</text><line x1="40" x2="430" y1="43.5" y2="43.5" class="grid"/><text x="34" y="47.5" text-anchor="end" class="tick">20</text><line x1="40" x2="430" y1="10.0" y2="10.0" class="grid"/><text x="34" y="14.0" text-anchor="end" class="tick">27</text><text x="40.0" y="162" text-anchor="middle" class="tick">0s</text><text x="91.8" y="162" text-anchor="middle" class="tick">10s</text><text x="143.6" y="162" text-anchor="middle" class="tick">20s</text><text x="195.5" y="162" text-anchor="middle" class="tick">30s</text><text x="247.3" y="162" text-anchor="middle" class="tick">40s</text><text x="299.1" y="162" text-anchor="middle" class="tick">50s</text><text x="350.9" y="162" text-anchor="middle" class="tick">60s</text><text x="402.7" y="162" text-anchor="middle" class="tick">70s</text><line x1="40" x2="430" y1="16.9" y2="16.9" class="peak"/><text x="426" y="12.9" text-anchor="end" class="tick">peak 25.6</text><polyline points="40.0,143.7 42.6,143.9 45.2,143.9 47.8,143.6 50.4,143.7 53.0,143.8 55.6,143.8 58.2,143.7 60.8,137.0 63.4,137.6 66.0,139.0 68.6,138.7 71.2,138.4 73.8,138.6 76.4,138.9 79.0,138.6 81.6,140.6 84.2,141.7 86.8,141.6 89.4,143.0 92.0,54.8 94.7,42.1 97.3,41.6 100.0,41.5 102.6,42.5 105.2,42.1 107.9,42.3 110.5,41.5 113.1,42.4 115.8,41.3 118.4,42.3 121.0,42.3 123.7,41.7 126.4,42.3 129.0,42.5 131.6,43.2 134.3,45.8 136.9,42.0 139.5,143.3 142.1,143.7 144.7,143.6 147.3,143.9 149.9,143.9 152.5,143.7 155.1,143.6 157.7,143.6 160.3,137.8 162.9,137.9 165.5,139.3 168.1,138.7 170.7,138.3 173.4,138.8 176.0,139.1 178.6,139.2 181.2,142.0 183.8,140.9 186.4,141.9 189.0,142.1 191.7,143.6 194.3,143.8 196.9,143.7 199.6,143.9 202.2,143.8 204.9,143.8 207.5,143.8 210.1,143.8 212.8,143.9 215.4,143.8 218.1,143.9 220.7,143.7 223.3,143.9 226.0,143.9 228.6,143.9 231.2,143.9 233.9,143.7 236.5,142.6 239.1,143.2 241.7,143.8 244.3,143.8 246.9,143.5 249.5,143.6 252.1,143.8 254.7,143.9 257.3,143.7 259.9,140.5 262.5,137.2 265.1,137.7 267.7,138.9 270.3,138.7 272.9,138.7 275.5,139.0 278.1,138.8 280.7,140.5 283.4,141.8 286.0,141.9 288.6,140.2 291.2,123.0 293.9,92.8 296.6,92.2 299.2,93.5 301.9,92.7 304.5,92.8 307.1,92.9 309.8,92.6 312.5,91.3 315.1,92.2 317.7,92.3 320.4,92.2 323.0,93.2 325.7,92.0 328.3,93.0 331.0,90.6 333.6,92.5 336.2,92.2 338.8,125.7 341.5,143.5 344.1,143.5 346.7,143.8 349.3,143.9 351.9,143.5 354.5,143.9 357.1,143.8 359.7,143.7 362.3,143.6 364.9,143.9 367.5,143.9 370.1,143.9 372.7,143.8 375.3,143.7 377.9,143.7 380.5,143.9 383.1,143.6 385.7,143.9 388.3,143.8 390.9,141.4 393.6,143.4 396.2,143.9 398.8,143.9 401.4,143.9 404.0,143.5 406.6,143.8 409.2,143.9 411.8,143.9 414.4,143.7 417.0,143.9 419.6,143.8 422.2,143.8 424.8,143.8 427.4,143.9 430.0,143.9" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><polyline points="40.0,143.5 42.6,143.6 45.2,143.6 47.8,143.6 50.4,143.5 53.0,143.5 55.6,143.6 58.2,143.5 60.8,138.4 63.4,138.2 66.0,139.1 68.6,138.6 71.2,139.0 73.8,138.4 76.4,138.9 79.0,139.2 81.6,141.3 84.2,141.9 86.8,141.2 89.4,142.7 92.0,143.5 94.7,143.5 97.3,143.6 100.0,143.6 102.6,143.6 105.2,143.6 107.9,143.6 110.5,143.5 113.1,143.6 115.8,143.6 118.4,143.6 121.0,143.6 123.7,143.5 126.4,143.5 129.0,143.5 131.6,143.4 134.3,143.2 136.9,143.5 139.5,143.5 142.1,143.6 144.7,143.5 147.3,143.6 149.9,143.6 152.5,143.6 155.1,143.5 157.7,143.5 160.3,139.2 162.9,138.4 165.5,139.2 168.1,138.8 170.7,138.3 173.4,139.0 176.0,138.8 178.6,139.1 181.2,141.9 183.8,141.2 186.4,141.7 189.0,141.8 191.7,116.2 194.3,101.0 196.9,102.2 199.6,102.5 202.2,100.3 204.9,101.8 207.5,100.1 210.1,101.0 212.8,103.0 215.4,103.0 218.1,98.7 220.7,103.3 223.3,101.5 226.0,101.9 228.6,100.3 231.2,99.7 233.9,102.1 236.5,104.3 239.1,128.3 241.7,143.6 244.3,143.6 246.9,143.5 249.5,143.5 252.1,143.6 254.7,143.6 257.3,143.6 259.9,141.3 262.5,138.1 265.1,138.4 267.7,139.1 270.3,138.9 272.9,138.7 275.5,138.7 278.1,138.5 280.7,140.6 283.4,141.9 286.0,141.9 288.6,141.1 291.2,132.0 293.9,118.4 296.6,117.7 299.2,119.3 301.9,117.5 304.5,117.7 307.1,118.5 309.8,118.2 312.5,118.2 315.1,118.3 317.7,117.5 320.4,118.2 323.0,118.1 325.7,117.0 328.3,117.3 331.0,117.3 333.6,118.8 336.2,117.4 338.8,135.1 341.5,143.5 344.1,143.5 346.7,143.6 349.3,143.6 351.9,143.5 354.5,143.6 357.1,143.6 359.7,143.6 362.3,143.5 364.9,143.6 367.5,143.6 370.1,143.6 372.7,143.6 375.3,143.6 377.9,143.6 380.5,143.6 383.1,143.5 385.7,143.6 388.3,143.6 390.9,142.9 393.6,143.5 396.2,143.6 398.8,143.6 401.4,143.6 404.0,143.5 406.6,143.6 409.2,143.6 411.8,143.6 414.4,143.5 417.0,143.6 419.6,143.6 422.2,143.6 424.8,143.6 427.4,143.6 430.0,143.6" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><rect x="40.0" y="10" width="1.3" height="134" class="hit"><title>t = 0.0 s
+Read: 0.06 GB/s
+Write: 0.10 GB/s</title></rect><rect x="41.3" y="10" width="2.6" height="134" class="hit"><title>t = 0.5 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="43.9" y="10" width="2.6" height="134" class="hit"><title>t = 1.0 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="46.5" y="10" width="2.6" height="134" class="hit"><title>t = 1.5 s
+Read: 0.07 GB/s
+Write: 0.09 GB/s</title></rect><rect x="49.1" y="10" width="2.6" height="134" class="hit"><title>t = 2.0 s
+Read: 0.06 GB/s
+Write: 0.10 GB/s</title></rect><rect x="51.7" y="10" width="2.6" height="134" class="hit"><title>t = 2.5 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="54.3" y="10" width="2.6" height="134" class="hit"><title>t = 3.0 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="56.9" y="10" width="2.6" height="134" class="hit"><title>t = 3.5 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="59.5" y="10" width="2.6" height="134" class="hit"><title>t = 4.0 s
+Read: 1.41 GB/s
+Write: 1.13 GB/s</title></rect><rect x="62.1" y="10" width="2.6" height="134" class="hit"><title>t = 4.5 s
+Read: 1.30 GB/s
+Write: 1.18 GB/s</title></rect><rect x="64.7" y="10" width="2.6" height="134" class="hit"><title>t = 5.0 s
+Read: 1.01 GB/s
+Write: 0.99 GB/s</title></rect><rect x="67.3" y="10" width="2.6" height="134" class="hit"><title>t = 5.5 s
+Read: 1.08 GB/s
+Write: 1.08 GB/s</title></rect><rect x="69.9" y="10" width="2.6" height="134" class="hit"><title>t = 6.0 s
+Read: 1.13 GB/s
+Write: 1.01 GB/s</title></rect><rect x="72.5" y="10" width="2.6" height="134" class="hit"><title>t = 6.5 s
+Read: 1.09 GB/s
+Write: 1.12 GB/s</title></rect><rect x="75.1" y="10" width="2.6" height="134" class="hit"><title>t = 7.0 s
+Read: 1.04 GB/s
+Write: 1.03 GB/s</title></rect><rect x="77.7" y="10" width="2.6" height="134" class="hit"><title>t = 7.5 s
+Read: 1.09 GB/s
+Write: 0.96 GB/s</title></rect><rect x="80.3" y="10" width="2.6" height="134" class="hit"><title>t = 8.0 s
+Read: 0.68 GB/s
+Write: 0.54 GB/s</title></rect><rect x="82.9" y="10" width="2.6" height="134" class="hit"><title>t = 8.5 s
+Read: 0.47 GB/s
+Write: 0.43 GB/s</title></rect><rect x="85.5" y="10" width="2.6" height="134" class="hit"><title>t = 9.0 s
+Read: 0.49 GB/s
+Write: 0.55 GB/s</title></rect><rect x="88.1" y="10" width="2.6" height="134" class="hit"><title>t = 9.5 s
+Read: 0.20 GB/s
+Write: 0.27 GB/s</title></rect><rect x="90.7" y="10" width="2.6" height="134" class="hit"><title>t = 10.0 s
+Read: 17.98 GB/s
+Write: 0.09 GB/s</title></rect><rect x="93.4" y="10" width="2.6" height="134" class="hit"><title>t = 10.6 s
+Read: 20.53 GB/s
+Write: 0.11 GB/s</title></rect><rect x="96.0" y="10" width="2.6" height="134" class="hit"><title>t = 11.1 s
+Read: 20.63 GB/s
+Write: 0.09 GB/s</title></rect><rect x="98.6" y="10" width="2.6" height="134" class="hit"><title>t = 11.6 s
+Read: 20.65 GB/s
+Write: 0.07 GB/s</title></rect><rect x="101.3" y="10" width="2.6" height="134" class="hit"><title>t = 12.1 s
+Read: 20.45 GB/s
+Write: 0.08 GB/s</title></rect><rect x="103.9" y="10" width="2.6" height="134" class="hit"><title>t = 12.6 s
+Read: 20.53 GB/s
+Write: 0.08 GB/s</title></rect><rect x="106.5" y="10" width="2.6" height="134" class="hit"><title>t = 13.1 s
+Read: 20.50 GB/s
+Write: 0.07 GB/s</title></rect><rect x="109.2" y="10" width="2.6" height="134" class="hit"><title>t = 13.6 s
+Read: 20.66 GB/s
+Write: 0.09 GB/s</title></rect><rect x="111.8" y="10" width="2.6" height="134" class="hit"><title>t = 14.1 s
+Read: 20.47 GB/s
+Write: 0.09 GB/s</title></rect><rect x="114.4" y="10" width="2.6" height="134" class="hit"><title>t = 14.6 s
+Read: 20.70 GB/s
+Write: 0.08 GB/s</title></rect><rect x="117.1" y="10" width="2.6" height="134" class="hit"><title>t = 15.1 s
+Read: 20.49 GB/s
+Write: 0.08 GB/s</title></rect><rect x="119.7" y="10" width="2.6" height="134" class="hit"><title>t = 15.6 s
+Read: 20.50 GB/s
+Write: 0.08 GB/s</title></rect><rect x="122.4" y="10" width="2.7" height="134" class="hit"><title>t = 16.2 s
+Read: 20.62 GB/s
+Write: 0.09 GB/s</title></rect><rect x="125.0" y="10" width="2.7" height="134" class="hit"><title>t = 16.7 s
+Read: 20.49 GB/s
+Write: 0.09 GB/s</title></rect><rect x="127.7" y="10" width="2.6" height="134" class="hit"><title>t = 17.2 s
+Read: 20.45 GB/s
+Write: 0.09 GB/s</title></rect><rect x="130.3" y="10" width="2.6" height="134" class="hit"><title>t = 17.7 s
+Read: 20.32 GB/s
+Write: 0.13 GB/s</title></rect><rect x="133.0" y="10" width="2.6" height="134" class="hit"><title>t = 18.2 s
+Read: 19.79 GB/s
+Write: 0.15 GB/s</title></rect><rect x="135.6" y="10" width="2.6" height="134" class="hit"><title>t = 18.7 s
+Read: 20.54 GB/s
+Write: 0.10 GB/s</title></rect><rect x="138.2" y="10" width="2.6" height="134" class="hit"><title>t = 19.2 s
+Read: 0.15 GB/s
+Write: 0.09 GB/s</title></rect><rect x="140.8" y="10" width="2.6" height="134" class="hit"><title>t = 19.7 s
+Read: 0.07 GB/s
+Write: 0.09 GB/s</title></rect><rect x="143.4" y="10" width="2.6" height="134" class="hit"><title>t = 20.2 s
+Read: 0.09 GB/s
+Write: 0.10 GB/s</title></rect><rect x="146.0" y="10" width="2.6" height="134" class="hit"><title>t = 20.7 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="148.6" y="10" width="2.6" height="134" class="hit"><title>t = 21.2 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="151.2" y="10" width="2.6" height="134" class="hit"><title>t = 21.7 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="153.8" y="10" width="2.6" height="134" class="hit"><title>t = 22.2 s
+Read: 0.07 GB/s
+Write: 0.10 GB/s</title></rect><rect x="156.4" y="10" width="2.6" height="134" class="hit"><title>t = 22.7 s
+Read: 0.09 GB/s
+Write: 0.09 GB/s</title></rect><rect x="159.0" y="10" width="2.6" height="134" class="hit"><title>t = 23.2 s
+Read: 1.24 GB/s
+Write: 0.98 GB/s</title></rect><rect x="161.6" y="10" width="2.6" height="134" class="hit"><title>t = 23.7 s
+Read: 1.23 GB/s
+Write: 1.14 GB/s</title></rect><rect x="164.2" y="10" width="2.6" height="134" class="hit"><title>t = 24.2 s
+Read: 0.96 GB/s
+Write: 0.98 GB/s</title></rect><rect x="166.8" y="10" width="2.6" height="134" class="hit"><title>t = 24.7 s
+Read: 1.06 GB/s
+Write: 1.05 GB/s</title></rect><rect x="169.4" y="10" width="2.6" height="134" class="hit"><title>t = 25.2 s
+Read: 1.15 GB/s
+Write: 1.15 GB/s</title></rect><rect x="172.1" y="10" width="2.6" height="134" class="hit"><title>t = 25.7 s
+Read: 1.04 GB/s
+Write: 1.02 GB/s</title></rect><rect x="174.7" y="10" width="2.6" height="134" class="hit"><title>t = 26.2 s
+Read: 0.99 GB/s
+Write: 1.04 GB/s</title></rect><rect x="177.3" y="10" width="2.6" height="134" class="hit"><title>t = 26.7 s
+Read: 0.97 GB/s
+Write: 0.99 GB/s</title></rect><rect x="179.9" y="10" width="2.6" height="134" class="hit"><title>t = 27.3 s
+Read: 0.41 GB/s
+Write: 0.43 GB/s</title></rect><rect x="182.5" y="10" width="2.6" height="134" class="hit"><title>t = 27.8 s
+Read: 0.62 GB/s
+Write: 0.56 GB/s</title></rect><rect x="185.1" y="10" width="2.6" height="134" class="hit"><title>t = 28.3 s
+Read: 0.43 GB/s
+Write: 0.46 GB/s</title></rect><rect x="187.7" y="10" width="2.6" height="134" class="hit"><title>t = 28.8 s
+Read: 0.38 GB/s
+Write: 0.44 GB/s</title></rect><rect x="190.3" y="10" width="2.6" height="134" class="hit"><title>t = 29.3 s
+Read: 0.09 GB/s
+Write: 5.60 GB/s</title></rect><rect x="193.0" y="10" width="2.6" height="134" class="hit"><title>t = 29.8 s
+Read: 0.03 GB/s
+Write: 8.66 GB/s</title></rect><rect x="195.6" y="10" width="2.6" height="134" class="hit"><title>t = 30.3 s
+Read: 0.06 GB/s
+Write: 8.41 GB/s</title></rect><rect x="198.2" y="10" width="2.6" height="134" class="hit"><title>t = 30.8 s
+Read: 0.03 GB/s
+Write: 8.36 GB/s</title></rect><rect x="200.9" y="10" width="2.7" height="134" class="hit"><title>t = 31.3 s
+Read: 0.03 GB/s
+Write: 8.81 GB/s</title></rect><rect x="203.5" y="10" width="2.6" height="134" class="hit"><title>t = 31.8 s
+Read: 0.05 GB/s
+Write: 8.50 GB/s</title></rect><rect x="206.2" y="10" width="2.6" height="134" class="hit"><title>t = 32.3 s
+Read: 0.04 GB/s
+Write: 8.84 GB/s</title></rect><rect x="208.8" y="10" width="2.6" height="134" class="hit"><title>t = 32.8 s
+Read: 0.04 GB/s
+Write: 8.67 GB/s</title></rect><rect x="211.5" y="10" width="2.7" height="134" class="hit"><title>t = 33.3 s
+Read: 0.02 GB/s
+Write: 8.26 GB/s</title></rect><rect x="214.1" y="10" width="2.6" height="134" class="hit"><title>t = 33.9 s
+Read: 0.03 GB/s
+Write: 8.26 GB/s</title></rect><rect x="216.8" y="10" width="2.6" height="134" class="hit"><title>t = 34.4 s
+Read: 0.03 GB/s
+Write: 9.14 GB/s</title></rect><rect x="219.4" y="10" width="2.6" height="134" class="hit"><title>t = 34.9 s
+Read: 0.06 GB/s
+Write: 8.20 GB/s</title></rect><rect x="222.0" y="10" width="2.6" height="134" class="hit"><title>t = 35.4 s
+Read: 0.02 GB/s
+Write: 8.57 GB/s</title></rect><rect x="224.7" y="10" width="2.6" height="134" class="hit"><title>t = 35.9 s
+Read: 0.03 GB/s
+Write: 8.47 GB/s</title></rect><rect x="227.3" y="10" width="2.6" height="134" class="hit"><title>t = 36.4 s
+Read: 0.02 GB/s
+Write: 8.80 GB/s</title></rect><rect x="229.9" y="10" width="2.6" height="134" class="hit"><title>t = 36.9 s
+Read: 0.02 GB/s
+Write: 8.92 GB/s</title></rect><rect x="232.5" y="10" width="2.7" height="134" class="hit"><title>t = 37.4 s
+Read: 0.05 GB/s
+Write: 8.44 GB/s</title></rect><rect x="235.2" y="10" width="2.6" height="134" class="hit"><title>t = 37.9 s
+Read: 0.28 GB/s
+Write: 8.00 GB/s</title></rect><rect x="237.8" y="10" width="2.6" height="134" class="hit"><title>t = 38.4 s
+Read: 0.16 GB/s
+Write: 3.17 GB/s</title></rect><rect x="240.4" y="10" width="2.6" height="134" class="hit"><title>t = 38.9 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="243.0" y="10" width="2.6" height="134" class="hit"><title>t = 39.4 s
+Read: 0.05 GB/s
+Write: 0.08 GB/s</title></rect><rect x="245.6" y="10" width="2.6" height="134" class="hit"><title>t = 39.9 s
+Read: 0.11 GB/s
+Write: 0.10 GB/s</title></rect><rect x="248.2" y="10" width="2.6" height="134" class="hit"><title>t = 40.4 s
+Read: 0.07 GB/s
+Write: 0.10 GB/s</title></rect><rect x="250.8" y="10" width="2.6" height="134" class="hit"><title>t = 40.9 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="253.4" y="10" width="2.6" height="134" class="hit"><title>t = 41.4 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="256.0" y="10" width="2.6" height="134" class="hit"><title>t = 41.9 s
+Read: 0.05 GB/s
+Write: 0.09 GB/s</title></rect><rect x="258.6" y="10" width="2.6" height="134" class="hit"><title>t = 42.4 s
+Read: 0.70 GB/s
+Write: 0.55 GB/s</title></rect><rect x="261.2" y="10" width="2.6" height="134" class="hit"><title>t = 42.9 s
+Read: 1.37 GB/s
+Write: 1.18 GB/s</title></rect><rect x="263.8" y="10" width="2.6" height="134" class="hit"><title>t = 43.4 s
+Read: 1.26 GB/s
+Write: 1.13 GB/s</title></rect><rect x="266.4" y="10" width="2.6" height="134" class="hit"><title>t = 43.9 s
+Read: 1.02 GB/s
+Write: 0.99 GB/s</title></rect><rect x="269.0" y="10" width="2.6" height="134" class="hit"><title>t = 44.5 s
+Read: 1.07 GB/s
+Write: 1.02 GB/s</title></rect><rect x="271.6" y="10" width="2.6" height="134" class="hit"><title>t = 45.0 s
+Read: 1.06 GB/s
+Write: 1.08 GB/s</title></rect><rect x="274.2" y="10" width="2.6" height="134" class="hit"><title>t = 45.5 s
+Read: 1.00 GB/s
+Write: 1.08 GB/s</title></rect><rect x="276.8" y="10" width="2.6" height="134" class="hit"><title>t = 46.0 s
+Read: 1.04 GB/s
+Write: 1.11 GB/s</title></rect><rect x="279.4" y="10" width="2.6" height="134" class="hit"><title>t = 46.5 s
+Read: 0.70 GB/s
+Write: 0.69 GB/s</title></rect><rect x="282.1" y="10" width="2.6" height="134" class="hit"><title>t = 47.0 s
+Read: 0.44 GB/s
+Write: 0.42 GB/s</title></rect><rect x="284.7" y="10" width="2.6" height="134" class="hit"><title>t = 47.5 s
+Read: 0.42 GB/s
+Write: 0.42 GB/s</title></rect><rect x="287.3" y="10" width="2.6" height="134" class="hit"><title>t = 48.0 s
+Read: 0.77 GB/s
+Write: 0.58 GB/s</title></rect><rect x="289.9" y="10" width="2.7" height="134" class="hit"><title>t = 48.5 s
+Read: 4.23 GB/s
+Write: 2.42 GB/s</title></rect><rect x="292.6" y="10" width="2.7" height="134" class="hit"><title>t = 49.0 s
+Read: 10.32 GB/s
+Write: 5.16 GB/s</title></rect><rect x="295.3" y="10" width="2.6" height="134" class="hit"><title>t = 49.5 s
+Read: 10.44 GB/s
+Write: 5.31 GB/s</title></rect><rect x="297.9" y="10" width="2.6" height="134" class="hit"><title>t = 50.0 s
+Read: 10.18 GB/s
+Write: 4.98 GB/s</title></rect><rect x="300.5" y="10" width="2.6" height="134" class="hit"><title>t = 50.5 s
+Read: 10.33 GB/s
+Write: 5.34 GB/s</title></rect><rect x="303.2" y="10" width="2.6" height="134" class="hit"><title>t = 51.0 s
+Read: 10.31 GB/s
+Write: 5.30 GB/s</title></rect><rect x="305.8" y="10" width="2.6" height="134" class="hit"><title>t = 51.6 s
+Read: 10.30 GB/s
+Write: 5.13 GB/s</title></rect><rect x="308.5" y="10" width="2.7" height="134" class="hit"><title>t = 52.1 s
+Read: 10.36 GB/s
+Write: 5.19 GB/s</title></rect><rect x="311.1" y="10" width="2.7" height="134" class="hit"><title>t = 52.6 s
+Read: 10.63 GB/s
+Write: 5.19 GB/s</title></rect><rect x="313.8" y="10" width="2.6" height="134" class="hit"><title>t = 53.1 s
+Read: 10.44 GB/s
+Write: 5.19 GB/s</title></rect><rect x="316.4" y="10" width="2.6" height="134" class="hit"><title>t = 53.6 s
+Read: 10.42 GB/s
+Write: 5.33 GB/s</title></rect><rect x="319.1" y="10" width="2.6" height="134" class="hit"><title>t = 54.1 s
+Read: 10.43 GB/s
+Write: 5.19 GB/s</title></rect><rect x="321.7" y="10" width="2.6" height="134" class="hit"><title>t = 54.6 s
+Read: 10.24 GB/s
+Write: 5.23 GB/s</title></rect><rect x="324.3" y="10" width="2.6" height="134" class="hit"><title>t = 55.1 s
+Read: 10.47 GB/s
+Write: 5.45 GB/s</title></rect><rect x="327.0" y="10" width="2.7" height="134" class="hit"><title>t = 55.6 s
+Read: 10.28 GB/s
+Write: 5.39 GB/s</title></rect><rect x="329.6" y="10" width="2.7" height="134" class="hit"><title>t = 56.2 s
+Read: 10.76 GB/s
+Write: 5.38 GB/s</title></rect><rect x="332.3" y="10" width="2.6" height="134" class="hit"><title>t = 56.7 s
+Read: 10.38 GB/s
+Write: 5.07 GB/s</title></rect><rect x="334.9" y="10" width="2.6" height="134" class="hit"><title>t = 57.2 s
+Read: 10.44 GB/s
+Write: 5.37 GB/s</title></rect><rect x="337.5" y="10" width="2.6" height="134" class="hit"><title>t = 57.7 s
+Read: 3.69 GB/s
+Write: 1.80 GB/s</title></rect><rect x="340.2" y="10" width="2.6" height="134" class="hit"><title>t = 58.2 s
+Read: 0.10 GB/s
+Write: 0.11 GB/s</title></rect><rect x="342.8" y="10" width="2.6" height="134" class="hit"><title>t = 58.7 s
+Read: 0.10 GB/s
+Write: 0.10 GB/s</title></rect><rect x="345.4" y="10" width="2.6" height="134" class="hit"><title>t = 59.2 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="348.0" y="10" width="2.6" height="134" class="hit"><title>t = 59.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="350.6" y="10" width="2.6" height="134" class="hit"><title>t = 60.2 s
+Read: 0.11 GB/s
+Write: 0.11 GB/s</title></rect><rect x="353.2" y="10" width="2.6" height="134" class="hit"><title>t = 60.7 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="355.8" y="10" width="2.6" height="134" class="hit"><title>t = 61.2 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="358.4" y="10" width="2.6" height="134" class="hit"><title>t = 61.7 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="361.0" y="10" width="2.6" height="134" class="hit"><title>t = 62.2 s
+Read: 0.08 GB/s
+Write: 0.10 GB/s</title></rect><rect x="363.6" y="10" width="2.6" height="134" class="hit"><title>t = 62.7 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="366.2" y="10" width="2.6" height="134" class="hit"><title>t = 63.2 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="368.8" y="10" width="2.6" height="134" class="hit"><title>t = 63.7 s
+Read: 0.01 GB/s
+Write: 0.09 GB/s</title></rect><rect x="371.4" y="10" width="2.6" height="134" class="hit"><title>t = 64.2 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="374.0" y="10" width="2.6" height="134" class="hit"><title>t = 64.7 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="376.6" y="10" width="2.6" height="134" class="hit"><title>t = 65.2 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="379.2" y="10" width="2.6" height="134" class="hit"><title>t = 65.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="381.8" y="10" width="2.6" height="134" class="hit"><title>t = 66.2 s
+Read: 0.07 GB/s
+Write: 0.09 GB/s</title></rect><rect x="384.4" y="10" width="2.6" height="134" class="hit"><title>t = 66.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="387.0" y="10" width="2.6" height="134" class="hit"><title>t = 67.2 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="389.6" y="10" width="2.6" height="134" class="hit"><title>t = 67.7 s
+Read: 0.52 GB/s
+Write: 0.21 GB/s</title></rect><rect x="392.2" y="10" width="2.6" height="134" class="hit"><title>t = 68.2 s
+Read: 0.11 GB/s
+Write: 0.11 GB/s</title></rect><rect x="394.9" y="10" width="2.6" height="134" class="hit"><title>t = 68.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="397.5" y="10" width="2.6" height="134" class="hit"><title>t = 69.2 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="400.1" y="10" width="2.6" height="134" class="hit"><title>t = 69.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="402.7" y="10" width="2.6" height="134" class="hit"><title>t = 70.2 s
+Read: 0.10 GB/s
+Write: 0.11 GB/s</title></rect><rect x="405.3" y="10" width="2.6" height="134" class="hit"><title>t = 70.7 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="407.9" y="10" width="2.6" height="134" class="hit"><title>t = 71.2 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="410.5" y="10" width="2.6" height="134" class="hit"><title>t = 71.7 s
+Read: 0.02 GB/s
+Write: 0.08 GB/s</title></rect><rect x="413.1" y="10" width="2.6" height="134" class="hit"><title>t = 72.2 s
+Read: 0.07 GB/s
+Write: 0.10 GB/s</title></rect><rect x="415.7" y="10" width="2.6" height="134" class="hit"><title>t = 72.8 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="418.3" y="10" width="2.6" height="134" class="hit"><title>t = 73.3 s
+Read: 0.05 GB/s
+Write: 0.09 GB/s</title></rect><rect x="420.9" y="10" width="2.6" height="134" class="hit"><title>t = 73.8 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="423.5" y="10" width="2.6" height="134" class="hit"><title>t = 74.3 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="426.1" y="10" width="2.6" height="134" class="hit"><title>t = 74.8 s
+Read: 0.02 GB/s
+Write: 0.09 GB/s</title></rect><rect x="428.7" y="10" width="1.3" height="134" class="hit"><title>t = 75.3 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><line x1="40" x2="430" y1="144" y2="144" class="axis"/></svg></div><div class="mini"><div class="minih">Channel 6 <span class="mute">· slot G</span></div><svg viewBox="0 0 440 170" width="100%" role="img" class="chart"><rect x="58.1" y="10" width="31.3" height="134" class="band-init"/><rect x="89.5" y="10" width="47.4" height="134" class="band-run"/><rect x="158.0" y="10" width="33.7" height="134" class="band-init"/><rect x="191.7" y="10" width="44.8" height="134" class="band-run"/><rect x="258.6" y="10" width="32.7" height="134" class="band-init"/><rect x="291.3" y="10" width="44.9" height="134" class="band-run"/><line x1="40" x2="430" y1="144.0" y2="144.0" class="grid"/><text x="34" y="148.0" text-anchor="end" class="tick">0</text><line x1="40" x2="430" y1="110.5" y2="110.5" class="grid"/><text x="34" y="114.5" text-anchor="end" class="tick">7</text><line x1="40" x2="430" y1="77.0" y2="77.0" class="grid"/><text x="34" y="81.0" text-anchor="end" class="tick">14</text><line x1="40" x2="430" y1="43.5" y2="43.5" class="grid"/><text x="34" y="47.5" text-anchor="end" class="tick">20</text><line x1="40" x2="430" y1="10.0" y2="10.0" class="grid"/><text x="34" y="14.0" text-anchor="end" class="tick">27</text><text x="40.0" y="162" text-anchor="middle" class="tick">0s</text><text x="91.8" y="162" text-anchor="middle" class="tick">10s</text><text x="143.6" y="162" text-anchor="middle" class="tick">20s</text><text x="195.5" y="162" text-anchor="middle" class="tick">30s</text><text x="247.3" y="162" text-anchor="middle" class="tick">40s</text><text x="299.1" y="162" text-anchor="middle" class="tick">50s</text><text x="350.9" y="162" text-anchor="middle" class="tick">60s</text><text x="402.7" y="162" text-anchor="middle" class="tick">70s</text><line x1="40" x2="430" y1="16.9" y2="16.9" class="peak"/><text x="426" y="12.9" text-anchor="end" class="tick">peak 25.6</text><polyline points="40.0,143.5 42.6,143.9 45.2,143.8 47.8,143.6 50.4,143.6 53.0,143.7 55.6,143.8 58.2,143.6 60.8,136.3 63.4,136.4 66.0,138.3 68.6,137.8 71.2,137.7 73.8,140.2 76.4,140.6 79.0,140.3 81.6,140.0 84.2,142.8 86.8,143.1 89.4,142.9 92.0,63.1 94.7,51.2 97.3,51.3 100.0,52.4 102.6,51.1 105.2,51.3 107.9,50.0 110.5,52.1 113.1,50.8 115.8,50.2 118.4,52.2 121.0,51.3 123.7,52.3 126.4,51.4 129.0,51.3 131.6,51.2 134.3,52.7 136.9,53.5 139.5,141.5 142.1,138.5 144.7,143.2 147.3,143.9 149.9,143.8 152.5,143.7 155.1,143.5 157.7,143.4 160.3,137.1 162.9,136.4 165.5,137.3 168.1,137.7 170.7,138.9 173.4,139.9 176.0,141.1 178.6,141.2 181.2,142.2 183.8,141.6 186.4,142.3 189.0,142.3 191.7,143.7 194.3,143.8 196.9,143.7 199.6,143.8 202.2,143.8 204.9,143.7 207.5,143.7 210.1,143.7 212.8,143.9 215.4,143.8 218.1,143.8 220.7,143.7 223.3,143.9 226.0,143.8 228.6,143.9 231.2,143.8 233.9,143.7 236.5,142.3 239.1,141.9 241.7,139.4 244.3,141.9 246.9,143.5 249.5,143.5 252.1,143.8 254.7,143.8 257.3,143.6 259.9,140.2 262.5,136.9 265.1,136.8 267.7,137.6 270.3,139.0 272.9,139.3 275.5,140.2 278.1,141.1 280.7,141.5 283.4,142.8 286.0,143.1 288.6,141.3 291.2,124.9 293.9,96.6 296.6,96.7 299.2,97.9 301.9,96.4 304.5,97.7 307.1,97.9 309.8,97.5 312.5,97.1 315.1,97.1 317.7,97.1 320.4,97.0 323.0,97.2 325.7,95.1 328.3,97.5 331.0,94.7 333.6,97.6 336.2,96.8 338.8,126.2 341.5,138.8 344.1,141.9 346.7,143.8 349.3,143.8 351.9,143.4 354.5,143.8 357.1,143.7 359.7,143.6 362.3,143.6 364.9,143.8 367.5,143.8 370.1,143.8 372.7,143.8 375.3,143.6 377.9,143.7 380.5,143.8 383.1,142.9 385.7,143.8 388.3,143.7 390.9,141.3 393.6,143.3 396.2,143.8 398.8,143.8 401.4,143.8 404.0,143.4 406.6,143.7 409.2,143.8 411.8,143.8 414.4,143.6 417.0,143.7 419.6,143.7 422.2,143.7 424.8,143.8 427.4,143.8 430.0,143.8" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><polyline points="40.0,143.4 42.6,143.6 45.2,143.6 47.8,143.6 50.4,143.5 53.0,143.4 55.6,143.6 58.2,143.5 60.8,138.3 63.4,137.5 66.0,139.2 68.6,138.6 71.2,139.1 73.8,140.1 76.4,140.3 79.0,141.1 81.6,141.7 84.2,142.7 86.8,143.2 89.4,142.8 92.0,143.4 94.7,143.5 97.3,143.5 100.0,143.6 102.6,143.6 105.2,143.6 107.9,143.6 110.5,143.5 113.1,143.6 115.8,143.6 118.4,143.6 121.0,143.6 123.7,143.5 126.4,143.5 129.0,143.5 131.6,143.3 134.3,143.1 136.9,143.4 139.5,142.2 142.1,142.1 144.7,143.3 147.3,143.6 149.9,143.6 152.5,143.6 155.1,143.5 157.7,143.5 160.3,139.0 162.9,137.8 165.5,138.7 168.1,138.4 170.7,139.3 173.4,140.0 176.0,140.7 178.6,141.5 181.2,141.9 183.8,142.7 186.4,142.7 189.0,142.5 191.7,131.3 194.3,125.5 196.9,125.5 199.6,124.7 202.2,124.3 204.9,124.5 207.5,125.4 210.1,124.5 212.8,124.7 215.4,125.3 218.1,124.6 220.7,125.8 223.3,124.6 226.0,124.0 228.6,124.1 231.2,125.2 233.9,124.2 236.5,125.7 239.1,136.3 241.7,142.0 244.3,143.0 246.9,143.5 249.5,143.5 252.1,143.6 254.7,143.6 257.3,143.6 259.9,141.2 262.5,138.4 265.1,138.0 267.7,138.6 270.3,139.5 272.9,139.4 275.5,140.3 278.1,140.9 280.7,141.6 283.4,142.8 286.0,142.9 288.6,142.5 291.2,138.4 293.9,132.1 296.6,131.6 299.2,131.8 301.9,132.2 304.5,132.0 307.1,132.6 309.8,132.0 312.5,132.2 315.1,132.1 317.7,132.5 320.4,131.6 323.0,132.5 325.7,131.6 328.3,132.3 331.0,131.5 333.6,132.0 336.2,131.6 338.8,138.3 341.5,141.9 344.1,143.0 346.7,143.6 349.3,143.6 351.9,143.5 354.5,143.6 357.1,143.6 359.7,143.5 362.3,143.5 364.9,143.6 367.5,143.6 370.1,143.6 372.7,143.6 375.3,143.6 377.9,143.6 380.5,143.6 383.1,143.6 385.7,143.6 388.3,143.6 390.9,143.0 393.6,143.4 396.2,143.5 398.8,143.6 401.4,143.6 404.0,143.5 406.6,143.5 409.2,143.6 411.8,143.6 414.4,143.5 417.0,143.5 419.6,143.6 422.2,143.6 424.8,143.6 427.4,143.6 430.0,143.6" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/><rect x="40.0" y="10" width="1.3" height="134" class="hit"><title>t = 0.0 s
+Read: 0.10 GB/s
+Write: 0.11 GB/s</title></rect><rect x="41.3" y="10" width="2.6" height="134" class="hit"><title>t = 0.5 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="43.9" y="10" width="2.6" height="134" class="hit"><title>t = 1.0 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="46.5" y="10" width="2.6" height="134" class="hit"><title>t = 1.5 s
+Read: 0.09 GB/s
+Write: 0.09 GB/s</title></rect><rect x="49.1" y="10" width="2.6" height="134" class="hit"><title>t = 2.0 s
+Read: 0.07 GB/s
+Write: 0.09 GB/s</title></rect><rect x="51.7" y="10" width="2.6" height="134" class="hit"><title>t = 2.5 s
+Read: 0.07 GB/s
+Write: 0.11 GB/s</title></rect><rect x="54.3" y="10" width="2.6" height="134" class="hit"><title>t = 3.0 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="56.9" y="10" width="2.6" height="134" class="hit"><title>t = 3.5 s
+Read: 0.08 GB/s
+Write: 0.10 GB/s</title></rect><rect x="59.5" y="10" width="2.6" height="134" class="hit"><title>t = 4.0 s
+Read: 1.56 GB/s
+Write: 1.15 GB/s</title></rect><rect x="62.1" y="10" width="2.6" height="134" class="hit"><title>t = 4.5 s
+Read: 1.53 GB/s
+Write: 1.31 GB/s</title></rect><rect x="64.7" y="10" width="2.6" height="134" class="hit"><title>t = 5.0 s
+Read: 1.15 GB/s
+Write: 0.96 GB/s</title></rect><rect x="67.3" y="10" width="2.6" height="134" class="hit"><title>t = 5.5 s
+Read: 1.24 GB/s
+Write: 1.09 GB/s</title></rect><rect x="69.9" y="10" width="2.6" height="134" class="hit"><title>t = 6.0 s
+Read: 1.28 GB/s
+Write: 1.00 GB/s</title></rect><rect x="72.5" y="10" width="2.6" height="134" class="hit"><title>t = 6.5 s
+Read: 0.77 GB/s
+Write: 0.79 GB/s</title></rect><rect x="75.1" y="10" width="2.6" height="134" class="hit"><title>t = 7.0 s
+Read: 0.68 GB/s
+Write: 0.74 GB/s</title></rect><rect x="77.7" y="10" width="2.6" height="134" class="hit"><title>t = 7.5 s
+Read: 0.74 GB/s
+Write: 0.57 GB/s</title></rect><rect x="80.3" y="10" width="2.6" height="134" class="hit"><title>t = 8.0 s
+Read: 0.80 GB/s
+Write: 0.47 GB/s</title></rect><rect x="82.9" y="10" width="2.6" height="134" class="hit"><title>t = 8.5 s
+Read: 0.24 GB/s
+Write: 0.26 GB/s</title></rect><rect x="85.5" y="10" width="2.6" height="134" class="hit"><title>t = 9.0 s
+Read: 0.18 GB/s
+Write: 0.17 GB/s</title></rect><rect x="88.1" y="10" width="2.6" height="134" class="hit"><title>t = 9.5 s
+Read: 0.23 GB/s
+Write: 0.24 GB/s</title></rect><rect x="90.7" y="10" width="2.6" height="134" class="hit"><title>t = 10.0 s
+Read: 16.30 GB/s
+Write: 0.13 GB/s</title></rect><rect x="93.4" y="10" width="2.6" height="134" class="hit"><title>t = 10.6 s
+Read: 18.70 GB/s
+Write: 0.10 GB/s</title></rect><rect x="96.0" y="10" width="2.6" height="134" class="hit"><title>t = 11.1 s
+Read: 18.68 GB/s
+Write: 0.09 GB/s</title></rect><rect x="98.6" y="10" width="2.6" height="134" class="hit"><title>t = 11.6 s
+Read: 18.45 GB/s
+Write: 0.08 GB/s</title></rect><rect x="101.3" y="10" width="2.6" height="134" class="hit"><title>t = 12.1 s
+Read: 18.72 GB/s
+Write: 0.08 GB/s</title></rect><rect x="103.9" y="10" width="2.6" height="134" class="hit"><title>t = 12.6 s
+Read: 18.67 GB/s
+Write: 0.09 GB/s</title></rect><rect x="106.5" y="10" width="2.6" height="134" class="hit"><title>t = 13.1 s
+Read: 18.93 GB/s
+Write: 0.08 GB/s</title></rect><rect x="109.2" y="10" width="2.6" height="134" class="hit"><title>t = 13.6 s
+Read: 18.51 GB/s
+Write: 0.10 GB/s</title></rect><rect x="111.8" y="10" width="2.6" height="134" class="hit"><title>t = 14.1 s
+Read: 18.78 GB/s
+Write: 0.09 GB/s</title></rect><rect x="114.4" y="10" width="2.6" height="134" class="hit"><title>t = 14.6 s
+Read: 18.89 GB/s
+Write: 0.08 GB/s</title></rect><rect x="117.1" y="10" width="2.6" height="134" class="hit"><title>t = 15.1 s
+Read: 18.51 GB/s
+Write: 0.08 GB/s</title></rect><rect x="119.7" y="10" width="2.6" height="134" class="hit"><title>t = 15.6 s
+Read: 18.68 GB/s
+Write: 0.08 GB/s</title></rect><rect x="122.4" y="10" width="2.7" height="134" class="hit"><title>t = 16.2 s
+Read: 18.48 GB/s
+Write: 0.10 GB/s</title></rect><rect x="125.0" y="10" width="2.7" height="134" class="hit"><title>t = 16.7 s
+Read: 18.67 GB/s
+Write: 0.10 GB/s</title></rect><rect x="127.7" y="10" width="2.6" height="134" class="hit"><title>t = 17.2 s
+Read: 18.69 GB/s
+Write: 0.10 GB/s</title></rect><rect x="130.3" y="10" width="2.6" height="134" class="hit"><title>t = 17.7 s
+Read: 18.70 GB/s
+Write: 0.14 GB/s</title></rect><rect x="133.0" y="10" width="2.6" height="134" class="hit"><title>t = 18.2 s
+Read: 18.40 GB/s
+Write: 0.18 GB/s</title></rect><rect x="135.6" y="10" width="2.6" height="134" class="hit"><title>t = 18.7 s
+Read: 18.23 GB/s
+Write: 0.11 GB/s</title></rect><rect x="138.2" y="10" width="2.6" height="134" class="hit"><title>t = 19.2 s
+Read: 0.51 GB/s
+Write: 0.36 GB/s</title></rect><rect x="140.8" y="10" width="2.6" height="134" class="hit"><title>t = 19.7 s
+Read: 1.12 GB/s
+Write: 0.37 GB/s</title></rect><rect x="143.4" y="10" width="2.6" height="134" class="hit"><title>t = 20.2 s
+Read: 0.16 GB/s
+Write: 0.13 GB/s</title></rect><rect x="146.0" y="10" width="2.6" height="134" class="hit"><title>t = 20.7 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="148.6" y="10" width="2.6" height="134" class="hit"><title>t = 21.2 s
+Read: 0.03 GB/s
+Write: 0.09 GB/s</title></rect><rect x="151.2" y="10" width="2.6" height="134" class="hit"><title>t = 21.7 s
+Read: 0.07 GB/s
+Write: 0.09 GB/s</title></rect><rect x="153.8" y="10" width="2.6" height="134" class="hit"><title>t = 22.2 s
+Read: 0.10 GB/s
+Write: 0.10 GB/s</title></rect><rect x="156.4" y="10" width="2.6" height="134" class="hit"><title>t = 22.7 s
+Read: 0.12 GB/s
+Write: 0.09 GB/s</title></rect><rect x="159.0" y="10" width="2.6" height="134" class="hit"><title>t = 23.2 s
+Read: 1.38 GB/s
+Write: 1.01 GB/s</title></rect><rect x="161.6" y="10" width="2.6" height="134" class="hit"><title>t = 23.7 s
+Read: 1.53 GB/s
+Write: 1.25 GB/s</title></rect><rect x="164.2" y="10" width="2.6" height="134" class="hit"><title>t = 24.2 s
+Read: 1.34 GB/s
+Write: 1.06 GB/s</title></rect><rect x="166.8" y="10" width="2.6" height="134" class="hit"><title>t = 24.7 s
+Read: 1.26 GB/s
+Write: 1.12 GB/s</title></rect><rect x="169.4" y="10" width="2.6" height="134" class="hit"><title>t = 25.2 s
+Read: 1.02 GB/s
+Write: 0.94 GB/s</title></rect><rect x="172.1" y="10" width="2.6" height="134" class="hit"><title>t = 25.7 s
+Read: 0.82 GB/s
+Write: 0.80 GB/s</title></rect><rect x="174.7" y="10" width="2.6" height="134" class="hit"><title>t = 26.2 s
+Read: 0.59 GB/s
+Write: 0.66 GB/s</title></rect><rect x="177.3" y="10" width="2.6" height="134" class="hit"><title>t = 26.7 s
+Read: 0.56 GB/s
+Write: 0.51 GB/s</title></rect><rect x="179.9" y="10" width="2.6" height="134" class="hit"><title>t = 27.3 s
+Read: 0.37 GB/s
+Write: 0.42 GB/s</title></rect><rect x="182.5" y="10" width="2.6" height="134" class="hit"><title>t = 27.8 s
+Read: 0.48 GB/s
+Write: 0.26 GB/s</title></rect><rect x="185.1" y="10" width="2.6" height="134" class="hit"><title>t = 28.3 s
+Read: 0.35 GB/s
+Write: 0.27 GB/s</title></rect><rect x="187.7" y="10" width="2.6" height="134" class="hit"><title>t = 28.8 s
+Read: 0.34 GB/s
+Write: 0.30 GB/s</title></rect><rect x="190.3" y="10" width="2.6" height="134" class="hit"><title>t = 29.3 s
+Read: 0.06 GB/s
+Write: 2.55 GB/s</title></rect><rect x="193.0" y="10" width="2.6" height="134" class="hit"><title>t = 29.8 s
+Read: 0.04 GB/s
+Write: 3.72 GB/s</title></rect><rect x="195.6" y="10" width="2.6" height="134" class="hit"><title>t = 30.3 s
+Read: 0.05 GB/s
+Write: 3.73 GB/s</title></rect><rect x="198.2" y="10" width="2.6" height="134" class="hit"><title>t = 30.8 s
+Read: 0.04 GB/s
+Write: 3.88 GB/s</title></rect><rect x="200.9" y="10" width="2.7" height="134" class="hit"><title>t = 31.3 s
+Read: 0.03 GB/s
+Write: 3.96 GB/s</title></rect><rect x="203.5" y="10" width="2.6" height="134" class="hit"><title>t = 31.8 s
+Read: 0.06 GB/s
+Write: 3.93 GB/s</title></rect><rect x="206.2" y="10" width="2.6" height="134" class="hit"><title>t = 32.3 s
+Read: 0.06 GB/s
+Write: 3.76 GB/s</title></rect><rect x="208.8" y="10" width="2.6" height="134" class="hit"><title>t = 32.8 s
+Read: 0.05 GB/s
+Write: 3.93 GB/s</title></rect><rect x="211.5" y="10" width="2.7" height="134" class="hit"><title>t = 33.3 s
+Read: 0.02 GB/s
+Write: 3.90 GB/s</title></rect><rect x="214.1" y="10" width="2.6" height="134" class="hit"><title>t = 33.9 s
+Read: 0.04 GB/s
+Write: 3.76 GB/s</title></rect><rect x="216.8" y="10" width="2.6" height="134" class="hit"><title>t = 34.4 s
+Read: 0.03 GB/s
+Write: 3.92 GB/s</title></rect><rect x="219.4" y="10" width="2.6" height="134" class="hit"><title>t = 34.9 s
+Read: 0.07 GB/s
+Write: 3.67 GB/s</title></rect><rect x="222.0" y="10" width="2.6" height="134" class="hit"><title>t = 35.4 s
+Read: 0.03 GB/s
+Write: 3.91 GB/s</title></rect><rect x="224.7" y="10" width="2.6" height="134" class="hit"><title>t = 35.9 s
+Read: 0.04 GB/s
+Write: 4.03 GB/s</title></rect><rect x="227.3" y="10" width="2.6" height="134" class="hit"><title>t = 36.4 s
+Read: 0.02 GB/s
+Write: 4.00 GB/s</title></rect><rect x="229.9" y="10" width="2.6" height="134" class="hit"><title>t = 36.9 s
+Read: 0.03 GB/s
+Write: 3.79 GB/s</title></rect><rect x="232.5" y="10" width="2.7" height="134" class="hit"><title>t = 37.4 s
+Read: 0.06 GB/s
+Write: 3.99 GB/s</title></rect><rect x="235.2" y="10" width="2.6" height="134" class="hit"><title>t = 37.9 s
+Read: 0.34 GB/s
+Write: 3.68 GB/s</title></rect><rect x="237.8" y="10" width="2.6" height="134" class="hit"><title>t = 38.4 s
+Read: 0.42 GB/s
+Write: 1.56 GB/s</title></rect><rect x="240.4" y="10" width="2.6" height="134" class="hit"><title>t = 38.9 s
+Read: 0.93 GB/s
+Write: 0.40 GB/s</title></rect><rect x="243.0" y="10" width="2.6" height="134" class="hit"><title>t = 39.4 s
+Read: 0.42 GB/s
+Write: 0.21 GB/s</title></rect><rect x="245.6" y="10" width="2.6" height="134" class="hit"><title>t = 39.9 s
+Read: 0.10 GB/s
+Write: 0.11 GB/s</title></rect><rect x="248.2" y="10" width="2.6" height="134" class="hit"><title>t = 40.4 s
+Read: 0.11 GB/s
+Write: 0.10 GB/s</title></rect><rect x="250.8" y="10" width="2.6" height="134" class="hit"><title>t = 40.9 s
+Read: 0.05 GB/s
+Write: 0.08 GB/s</title></rect><rect x="253.4" y="10" width="2.6" height="134" class="hit"><title>t = 41.4 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="256.0" y="10" width="2.6" height="134" class="hit"><title>t = 41.9 s
+Read: 0.08 GB/s
+Write: 0.08 GB/s</title></rect><rect x="258.6" y="10" width="2.6" height="134" class="hit"><title>t = 42.4 s
+Read: 0.77 GB/s
+Write: 0.57 GB/s</title></rect><rect x="261.2" y="10" width="2.6" height="134" class="hit"><title>t = 42.9 s
+Read: 1.42 GB/s
+Write: 1.13 GB/s</title></rect><rect x="263.8" y="10" width="2.6" height="134" class="hit"><title>t = 43.4 s
+Read: 1.45 GB/s
+Write: 1.21 GB/s</title></rect><rect x="266.4" y="10" width="2.6" height="134" class="hit"><title>t = 43.9 s
+Read: 1.29 GB/s
+Write: 1.09 GB/s</title></rect><rect x="269.0" y="10" width="2.6" height="134" class="hit"><title>t = 44.5 s
+Read: 1.00 GB/s
+Write: 0.91 GB/s</title></rect><rect x="271.6" y="10" width="2.6" height="134" class="hit"><title>t = 45.0 s
+Read: 0.95 GB/s
+Write: 0.92 GB/s</title></rect><rect x="274.2" y="10" width="2.6" height="134" class="hit"><title>t = 45.5 s
+Read: 0.77 GB/s
+Write: 0.75 GB/s</title></rect><rect x="276.8" y="10" width="2.6" height="134" class="hit"><title>t = 46.0 s
+Read: 0.58 GB/s
+Write: 0.62 GB/s</title></rect><rect x="279.4" y="10" width="2.6" height="134" class="hit"><title>t = 46.5 s
+Read: 0.51 GB/s
+Write: 0.48 GB/s</title></rect><rect x="282.1" y="10" width="2.6" height="134" class="hit"><title>t = 47.0 s
+Read: 0.25 GB/s
+Write: 0.24 GB/s</title></rect><rect x="284.7" y="10" width="2.6" height="134" class="hit"><title>t = 47.5 s
+Read: 0.17 GB/s
+Write: 0.23 GB/s</title></rect><rect x="287.3" y="10" width="2.6" height="134" class="hit"><title>t = 48.0 s
+Read: 0.55 GB/s
+Write: 0.30 GB/s</title></rect><rect x="289.9" y="10" width="2.7" height="134" class="hit"><title>t = 48.5 s
+Read: 3.86 GB/s
+Write: 1.14 GB/s</title></rect><rect x="292.6" y="10" width="2.7" height="134" class="hit"><title>t = 49.0 s
+Read: 9.55 GB/s
+Write: 2.39 GB/s</title></rect><rect x="295.3" y="10" width="2.6" height="134" class="hit"><title>t = 49.5 s
+Read: 9.54 GB/s
+Write: 2.50 GB/s</title></rect><rect x="297.9" y="10" width="2.6" height="134" class="hit"><title>t = 50.0 s
+Read: 9.28 GB/s
+Write: 2.45 GB/s</title></rect><rect x="300.5" y="10" width="2.6" height="134" class="hit"><title>t = 50.5 s
+Read: 9.59 GB/s
+Write: 2.39 GB/s</title></rect><rect x="303.2" y="10" width="2.6" height="134" class="hit"><title>t = 51.0 s
+Read: 9.32 GB/s
+Write: 2.41 GB/s</title></rect><rect x="305.8" y="10" width="2.6" height="134" class="hit"><title>t = 51.6 s
+Read: 9.28 GB/s
+Write: 2.30 GB/s</title></rect><rect x="308.5" y="10" width="2.7" height="134" class="hit"><title>t = 52.1 s
+Read: 9.37 GB/s
+Write: 2.43 GB/s</title></rect><rect x="311.1" y="10" width="2.7" height="134" class="hit"><title>t = 52.6 s
+Read: 9.44 GB/s
+Write: 2.38 GB/s</title></rect><rect x="313.8" y="10" width="2.6" height="134" class="hit"><title>t = 53.1 s
+Read: 9.45 GB/s
+Write: 2.41 GB/s</title></rect><rect x="316.4" y="10" width="2.6" height="134" class="hit"><title>t = 53.6 s
+Read: 9.46 GB/s
+Write: 2.32 GB/s</title></rect><rect x="319.1" y="10" width="2.6" height="134" class="hit"><title>t = 54.1 s
+Read: 9.47 GB/s
+Write: 2.49 GB/s</title></rect><rect x="321.7" y="10" width="2.6" height="134" class="hit"><title>t = 54.6 s
+Read: 9.43 GB/s
+Write: 2.31 GB/s</title></rect><rect x="324.3" y="10" width="2.6" height="134" class="hit"><title>t = 55.1 s
+Read: 9.84 GB/s
+Write: 2.50 GB/s</title></rect><rect x="327.0" y="10" width="2.7" height="134" class="hit"><title>t = 55.6 s
+Read: 9.37 GB/s
+Write: 2.35 GB/s</title></rect><rect x="329.6" y="10" width="2.7" height="134" class="hit"><title>t = 56.2 s
+Read: 9.93 GB/s
+Write: 2.53 GB/s</title></rect><rect x="332.3" y="10" width="2.6" height="134" class="hit"><title>t = 56.7 s
+Read: 9.35 GB/s
+Write: 2.42 GB/s</title></rect><rect x="334.9" y="10" width="2.6" height="134" class="hit"><title>t = 57.2 s
+Read: 9.50 GB/s
+Write: 2.49 GB/s</title></rect><rect x="337.5" y="10" width="2.6" height="134" class="hit"><title>t = 57.7 s
+Read: 3.60 GB/s
+Write: 1.14 GB/s</title></rect><rect x="340.2" y="10" width="2.6" height="134" class="hit"><title>t = 58.2 s
+Read: 1.04 GB/s
+Write: 0.42 GB/s</title></rect><rect x="342.8" y="10" width="2.6" height="134" class="hit"><title>t = 58.7 s
+Read: 0.42 GB/s
+Write: 0.20 GB/s</title></rect><rect x="345.4" y="10" width="2.6" height="134" class="hit"><title>t = 59.2 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="348.0" y="10" width="2.6" height="134" class="hit"><title>t = 59.7 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="350.6" y="10" width="2.6" height="134" class="hit"><title>t = 60.2 s
+Read: 0.13 GB/s
+Write: 0.10 GB/s</title></rect><rect x="353.2" y="10" width="2.6" height="134" class="hit"><title>t = 60.7 s
+Read: 0.05 GB/s
+Write: 0.09 GB/s</title></rect><rect x="355.8" y="10" width="2.6" height="134" class="hit"><title>t = 61.2 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="358.4" y="10" width="2.6" height="134" class="hit"><title>t = 61.7 s
+Read: 0.08 GB/s
+Write: 0.09 GB/s</title></rect><rect x="361.0" y="10" width="2.6" height="134" class="hit"><title>t = 62.2 s
+Read: 0.09 GB/s
+Write: 0.09 GB/s</title></rect><rect x="363.6" y="10" width="2.6" height="134" class="hit"><title>t = 62.7 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="366.2" y="10" width="2.6" height="134" class="hit"><title>t = 63.2 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="368.8" y="10" width="2.6" height="134" class="hit"><title>t = 63.7 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="371.4" y="10" width="2.6" height="134" class="hit"><title>t = 64.2 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="374.0" y="10" width="2.6" height="134" class="hit"><title>t = 64.7 s
+Read: 0.09 GB/s
+Write: 0.08 GB/s</title></rect><rect x="376.6" y="10" width="2.6" height="134" class="hit"><title>t = 65.2 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="379.2" y="10" width="2.6" height="134" class="hit"><title>t = 65.7 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="381.8" y="10" width="2.6" height="134" class="hit"><title>t = 66.2 s
+Read: 0.21 GB/s
+Write: 0.09 GB/s</title></rect><rect x="384.4" y="10" width="2.6" height="134" class="hit"><title>t = 66.7 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="387.0" y="10" width="2.6" height="134" class="hit"><title>t = 67.2 s
+Read: 0.06 GB/s
+Write: 0.08 GB/s</title></rect><rect x="389.6" y="10" width="2.6" height="134" class="hit"><title>t = 67.7 s
+Read: 0.55 GB/s
+Write: 0.19 GB/s</title></rect><rect x="392.2" y="10" width="2.6" height="134" class="hit"><title>t = 68.2 s
+Read: 0.14 GB/s
+Write: 0.11 GB/s</title></rect><rect x="394.9" y="10" width="2.6" height="134" class="hit"><title>t = 68.7 s
+Read: 0.04 GB/s
+Write: 0.09 GB/s</title></rect><rect x="397.5" y="10" width="2.6" height="134" class="hit"><title>t = 69.2 s
+Read: 0.03 GB/s
+Write: 0.08 GB/s</title></rect><rect x="400.1" y="10" width="2.6" height="134" class="hit"><title>t = 69.7 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="402.7" y="10" width="2.6" height="134" class="hit"><title>t = 70.2 s
+Read: 0.12 GB/s
+Write: 0.11 GB/s</title></rect><rect x="405.3" y="10" width="2.6" height="134" class="hit"><title>t = 70.7 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="407.9" y="10" width="2.6" height="134" class="hit"><title>t = 71.2 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="410.5" y="10" width="2.6" height="134" class="hit"><title>t = 71.7 s
+Read: 0.05 GB/s
+Write: 0.08 GB/s</title></rect><rect x="413.1" y="10" width="2.6" height="134" class="hit"><title>t = 72.2 s
+Read: 0.08 GB/s
+Write: 0.11 GB/s</title></rect><rect x="415.7" y="10" width="2.6" height="134" class="hit"><title>t = 72.8 s
+Read: 0.05 GB/s
+Write: 0.09 GB/s</title></rect><rect x="418.3" y="10" width="2.6" height="134" class="hit"><title>t = 73.3 s
+Read: 0.07 GB/s
+Write: 0.08 GB/s</title></rect><rect x="420.9" y="10" width="2.6" height="134" class="hit"><title>t = 73.8 s
+Read: 0.06 GB/s
+Write: 0.09 GB/s</title></rect><rect x="423.5" y="10" width="2.6" height="134" class="hit"><title>t = 74.3 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><rect x="426.1" y="10" width="2.6" height="134" class="hit"><title>t = 74.8 s
+Read: 0.05 GB/s
+Write: 0.08 GB/s</title></rect><rect x="428.7" y="10" width="1.3" height="134" class="hit"><title>t = 75.3 s
+Read: 0.04 GB/s
+Write: 0.08 GB/s</title></rect><line x1="40" x2="430" y1="144" y2="144" class="axis"/></svg></div></div>
+<div class="card tw"><table><tr><th>Channel</th><th class="num">Read load R / W (GB/s)</th><th class="num">Write load R / W</th><th class="num">Copy load R / W</th></tr><tr><td>Ch 0 (A)</td><td class='num'>5.7 / 0.3</td><td class='num'>0.1 / 18.2</td><td class='num'>3.1 / 11.2</td></tr><tr><td>Ch 3 (C)</td><td class='num'>12.4 / 0.1</td><td class='num'>0.0 / 17.2</td><td class='num'>6.3 / 10.5</td></tr><tr><td>Ch 5 (E)</td><td class='num'>20.5 / 0.1</td><td class='num'>0.0 / 8.6</td><td class='num'>10.4 / 5.2</td></tr><tr><td>Ch 6 (G)</td><td class='num'>18.7 / 0.1</td><td class='num'>0.0 / 3.9</td><td class='num'>9.5 / 2.4</td></tr></table>
+<p class="mute" style="margin:8px 0 0;font-size:13px">Under one-directional loads the traffic is split unevenly across channels. Under copy it is close to balanced. The channel sum still matches the benchmark, so this is real page and interleave placement, not a counting error. Channel letters come from DMI; the mapping is a heuristic and can be overridden with <code>-map=</code>.</p></div>
+
+<h2>3. Accuracy: amd-pcm vs the benchmark's own bandwidth</h2>
+<div class="card">
+<div class="legend"><span><i class="sw" style="background:var(--ref)"></i>Benchmark (self-reported)</span><span><i class="sw" style="background:var(--s1)"></i>amd-pcm system R+W</span></div>
+<svg viewBox="0 0 900 250" width="100%" class="chart" role="img" aria-label="benchmark vs amd-pcm"><line x1="48" x2="884" y1="216.0" y2="216.0" class="grid"/><text x="42" y="220.0" text-anchor="end" class="tick">0</text><line x1="48" x2="884" y1="187.1" y2="187.1" class="grid"/><text x="42" y="191.1" text-anchor="end" class="tick">10</text><line x1="48" x2="884" y1="158.3" y2="158.3" class="grid"/><text x="42" y="162.3" text-anchor="end" class="tick">20</text><line x1="48" x2="884" y1="129.4" y2="129.4" class="grid"/><text x="42" y="133.4" text-anchor="end" class="tick">30</text><line x1="48" x2="884" y1="100.6" y2="100.6" class="grid"/><text x="42" y="104.6" text-anchor="end" class="tick">40</text><line x1="48" x2="884" y1="71.7" y2="71.7" class="grid"/><text x="42" y="75.7" text-anchor="end" class="tick">50</text><line x1="48" x2="884" y1="42.9" y2="42.9" class="grid"/><text x="42" y="46.9" text-anchor="end" class="tick">60</text><line x1="48" x2="884" y1="14.0" y2="14.0" class="grid"/><text x="42" y="18.0" text-anchor="end" class="tick">70</text><path d="M121.33333333333334,216.0 V53.8 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bref"><title>Benchmark self-reported: 57.59 GB/s</title></path><text x="153.3" y="43.8" text-anchor="middle" class="val">57.6</text><path d="M189.33333333333334,216.0 V52.8 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bpcm"><title>amd-pcm (R+W): 57.93 GB/s</title></path><text x="221.3" y="42.8" text-anchor="middle" class="val">57.9</text><text x="187.3" y="236" text-anchor="middle" class="lbl">Read-only load <tspan class="mute">(+0.6%)</tspan></text><path d="M400.0,216.0 V79.5 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bref"><title>Benchmark self-reported: 48.70 GB/s</title></path><text x="432.0" y="69.5" text-anchor="middle" class="val">48.7</text><path d="M468.0,216.0 V81.4 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bpcm"><title>amd-pcm (R+W): 48.04 GB/s</title></path><text x="500.0" y="71.4" text-anchor="middle" class="val">48.0</text><text x="466.0" y="236" text-anchor="middle" class="lbl">NT-write load <tspan class="mute">(-1.4%)</tspan></text><path d="M678.6666666666667,216.0 V44.9 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bref"><title>Benchmark self-reported: 60.69 GB/s</title></path><text x="710.7" y="34.9" text-anchor="middle" class="val">60.7</text><path d="M746.6666666666667,216.0 V50.9 q0,-4 4,-4 h56 q4,0 4,4 V216.0 Z" class="bpcm"><title>amd-pcm (R+W): 58.58 GB/s</title></path><text x="778.7" y="40.9" text-anchor="middle" class="val">58.6</text><text x="744.7" y="236" text-anchor="middle" class="lbl">Copy load <tspan class="mute">(-3.5%)</tspan></text><line x1="48" x2="884" y1="216.0" y2="216.0" class="axis"/></svg>
+<div class="tw"><table><tr><th>Load</th><th class="num">Benchmark MB/s</th><th class="num">amd-pcm Read</th><th class="num">amd-pcm Write</th><th class="num">amd-pcm Total</th><th class="num">Error</th><th class="num">Samples</th></tr><tr><td>Read-only (AVX2 loads)</td><td class='num'>57,587</td><td class='num'>57,313</td><td class='num'>615</td><td class='num'>57,928</td><td class='num'>+0.6%</td><td class='num'>16</td></tr><tr><td>Write-only (NT stores)</td><td class='num'>48,699</td><td class='num'>181</td><td class='num'>47,857</td><td class='num'>48,037</td><td class='num'>-1.4%</td><td class='num'>15</td></tr><tr><td>Copy (load + NT store)</td><td class='num'>60,691</td><td class='num'>29,243</td><td class='num'>29,342</td><td class='num'>58,584</td><td class='num'>-3.5%</td><td class='num'>15</td></tr></table></div>
+<p class="mute" style="margin:8px 0 0;font-size:13px">Totals include background system traffic. The DF counters were multiplexed (8 events on 4 counters, about 50% coverage each, scaled by enabled/running time). Use <code>-total</code> for 100% coverage of combined traffic.</p>
+</div>
+
+<h2>4. Phase 0 finding: how Zen 3 DF umask bits split reads and writes</h2>
+<div class="card tw"><table>
+<tr><th>umask (channel 5)</th><th class="num">read-only load</th><th class="num">NT-write load</th><th class="num">copy load</th><th>Meaning</th></tr>
+<tr><td><code>0x38</code></td><td class="num">16 758</td><td class="num">16 125</td><td class="num">17 039</td><td>all 64 B requests (perf alias)</td></tr>
+<tr><td><code>0x20</code></td><td class="num"><b>16 628</b></td><td class="num">118</td><td class="num">10 306</td><td class="ok">reads</td></tr>
+<tr><td><code>0x08</code></td><td class="num">102</td><td class="num"><b>15 979</b></td><td class="num">6 694</td><td class="ok">writes</td></tr>
+<tr><td><code>0x10</code></td><td class="num">29</td><td class="num">29</td><td class="num">39</td><td>small residual, counted as writes (0x18)</td></tr>
+<tr><td><code>0x01/02/04/40</code></td><td class="num">0</td><td class="num">≤2</td><td class="num">≤8</td><td class="mute">unused</td></tr>
+</table><p class="mute" style="margin:8px 0 0;font-size:13px">All values in MB/s. EDAC reports UMCs 0/3/5/6 as populated, matching the active DF channel events (DF index = UMC index).</p></div>
+
+<h2>5. The UI — pcm-memory layout (captured under the copy load)</h2>
+<div class="card"><pre> amd-pcm 0.1.0 — AMD Ryzen Threadripper PRO 5965WX 24-Cores (Zen 3, family 0x19 model 0x8)
+ Interval 1.016 s · DDR4-3200 · 4 channels monitored, 4 DIMMs · backend: amd_df via perf_event
+ Channel map: S0 Ch0=A  S0 Ch3=C  S0 Ch5=E  S0 Ch6=G
+ (counters multiplexed: 50% sampling, values scaled)
+
+|---------------------------------------|
+|--            Socket  0              --|
+|---------------------------------------|
+|--     Memory Channel Monitoring     --|
+|---------------------------------------|
+|-- Mem Ch  0: Reads (MB/s):  3038.96 --|
+|--            Writes(MB/s): 11311.24 --|
+|--            Util  (%)   :    56.06 --|
+|-- Mem Ch  3: Reads (MB/s):  6372.98 --|
+|--            Writes(MB/s): 10619.37 --|
+|--            Util  (%)   :    66.38 --|
+|-- Mem Ch  5: Reads (MB/s): 10540.85 --|
+|--            Writes(MB/s):  5230.55 --|
+|--            Util  (%)   :    61.61 --|
+|-- Mem Ch  6: Reads (MB/s):  9522.61 --|
+|--            Writes(MB/s):  2383.38 --|
+|--            Util  (%)   :    46.51 --|
+|-- NODE 0 Mem Read (MB/s) : 29475.40 --|
+|-- NODE 0 Mem Write(MB/s) : 29544.55 --|
+|-- NODE 0 Memory (MB/s)   : 59019.95 --|
+|---------------------------------------|
+|---------------------------------------|
+|-- System Read  (MB/s)    : 29475.40 --|
+|-- System Write (MB/s)    : 29544.55 --|
+|-- System Memory(MB/s)    : 59019.95 --|
+|---------------------------------------|</pre></div>
+<h3>Compact <code>-bar</code> view</h3>
+<div class="card"><pre> amd-pcm 0.1.0 — AMD Ryzen Threadripper PRO 5965WX 24-Cores · DDR4-3200 · scale = 25600 MB/s per channel
+
+ S0 Ch0 [A]  R ██░░░░░░░░░░░░░░     2941  W ███████░░░░░░░░░    11175   55.1%  ▅▅
+ S0 Ch3 [C]  R ████░░░░░░░░░░░░     6314  W ███████░░░░░░░░░    10452   65.5%  ▆▆
+ S0 Ch5 [E]  R ██████░░░░░░░░░░    10330  W ███░░░░░░░░░░░░░     5022   60.0%  ▅▅
+ S0 Ch6 [G]  R ██████░░░░░░░░░░     9262  W █░░░░░░░░░░░░░░░     2276   45.1%  ▄▄
+
+ System  R      28847  W      28924  Total      57771 MB/s
+</pre></div>
+
+<h2>6. Plan vs. delivered</h2>
+<div class="card tw"><table>
+<tr><th>Phase</th><th>Delivered</th><th>Status</th></tr>
+<tr><td>0 · Hardware spike</td><td>Channel map (EDAC ↔ DF), umask read/write split, calibration (<code>examples/spike_df.rs</code>, <code>membench.rs</code>, <code>docs/phase0.md</code>)</td><td><span class="st ok">done</span></td></tr>
+<tr><td>1 · Core library</td><td><code>pmu.rs</code> (sysfs format encoder, perf_event_open), <code>topology.rs</code> (CPUID gen, EDAC, DMI), <code>sampler.rs</code> (wrap, mux scaling), <code>CounterBackend</code> trait + <code>MockBackend</code></td><td><span class="st ok">done</span></td></tr>
+<tr><td>2 · pcm-memory UI</td><td>Box layout with two sockets per row, NODE and System totals, Util row, <code>-all -i -nutil -- cmd</code> (prints the run average at exit)</td><td><span class="st ok">done</span></td></tr>
+<tr><td>3 · Outputs</td><td>CSV (pcm column order), JSON lines, <code>-bar</code> sparklines, <code>-serve</code> Prometheus exporter + pm2/Caddy examples</td><td><span class="st ok">done</span></td></tr>
+<tr><td>4 · Zen 4/5 + MSR</td><td>MSR backend with userspace multiplexing: <b>validated</b> (R≈W≈28 GB/s on copy). UMC backend: implemented from the upstream perf JSON, <b>not tested</b> (no Zen 4/5 hardware)</td><td><span class="st warn">partial</span></td></tr>
+<tr><td>5 · Validation & packaging</td><td>Accuracy within 3.5%, overhead about 0.05%, static-pie binary, <code>amd-pcm_0.1.0-1_amd64.deb</code>, README; setcap path verified</td><td><span class="st ok">done</span></td></tr>
+</table></div>
+
+<h2>7. Deviations from the plan</h2>
+<div class="card"><ul style="margin:0">
+<li><b>No clap.</b> The CLI is hand-parsed so it accepts pcm's single-dash style (<code>-csv=file</code>, <code>-i=10</code>). Double-dash forms work too.</li>
+<li><b>Static binary uses glibc static-pie instead of musl.</b> Ubuntu's apt Rust has no musl std, and rustup's install script was blocked here. The binary is still fully static.</li>
+<li><b>On Zen 3 the read/write split costs 2 counters per channel.</b> 4 channels therefore use 8 events on 4 DF counters, multiplexed by the kernel and scaled. <code>-total</code> avoids this.</li>
+<li><b>Non-root use</b> needs <code>setcap cap_perfmon,cap_dac_read_search+ep</code>. The second capability is for DMI (DIMM speed and labels). Both were verified on this host.</li>
+</ul></div>
+
+<h2>8. How to run</h2>
+<div class="card"><pre>cd ~/amd-pcm && cargo build --release
+sudo ./target/release/amd-pcm            # pcm-memory view, 1 s refresh
+sudo ./target/release/amd-pcm 0.5 -bar   # compact bars + sparklines
+sudo ./target/release/amd-pcm -csv=mem.csv -silent
+sudo ./target/release/amd-pcm -- ./my_app args   # run average at exit
+sudo ./target/release/amd-pcm -topo      # detected CPU / channels / DIMMs</pre></div>
+
+<h2>9. Next steps</h2>
+<div class="card"><ul style="margin:0">
+<li>Validate the UMC backend on a Zen 4/5 machine (for example a rented Vast box), including how PMUs map to channels.</li>
+<li>Check whether the read/write umasks also work on Zen 2; it currently reports combined traffic only.</li>
+<li>Optional: deploy the exporter under pm2 behind Caddy HTTPS and add a Grafana dashboard.</li>
+<li>Optional: <code>git init</code> and push to a repository.</li>
+</ul></div>
+</div></body></html>

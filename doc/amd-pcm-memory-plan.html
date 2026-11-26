@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amd-pcm Plan</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e2e2e0;--acc:#c8102e;--acc2:#1f6feb;--ok:#1a7f37;--warn:#b25e00;--term:#0d1117;--termink:#c9d1d9}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1b1b1f;--ink:#ececef;--mute:#9a9aa2;--line:#2e2e34;--acc:#ff4d5e;--acc2:#58a6ff;--ok:#3fb950;--warn:#d29922}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:36px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--acc)}h3{font-size:16px;margin:18px 0 8px}
+.sub{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:22px}.kpi span{color:var(--mute);font-size:13px}
+pre{background:var(--term);color:var(--termink);padding:14px;border-radius:8px;overflow-x:auto;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-right:4px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.acc{color:var(--acc)}
+.chans{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+.ch{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:12px}
+.ch.on{border-color:var(--ok);background:rgba(26,127,55,.10)}.ch.off{opacity:.5;border-style:dashed}
+.ch b{display:block;font-size:15px}
+.tl{position:relative;margin-left:10px;border-left:2px solid var(--line);padding-left:18px}
+.tl .st{position:relative;margin:0 0 16px}.tl .st:before{content:"";position:absolute;left:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.tl .st h3{margin:0 0 4px}
+svg text{font-family:system-ui,sans-serif}
+@media (max-width:600px){.chans{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>amd-pcm — implementation plan</h1>
+<div class="sub">A per-channel DRAM bandwidth monitor for AMD Zen CPUs, with a console UI modelled on Intel's <code>pcm-memory</code>. Plan date: 2026-11-26.</div>
+
+<div class="grid" style="margin-top:18px">
+  <div class="kpi"><span>Target CPU (this host)</span><b>TR PRO 5965WX</b><span>Zen 3 · Fam 19h Model 08h</span></div>
+  <div class="kpi"><span>Memory</span><b>4 × 32 GB DDR4-3200</b><span>8 channels, 4 populated</span></div>
+  <div class="kpi"><span>Peak bandwidth (populated)</span><b>102.4 GB/s</b><span>25.6 GB/s per channel</span></div>
+  <div class="kpi"><span>Counter source</span><b class="ok">amd_df PMU ✓</b><span>kernel 7.0, amd_uncore loaded</span></div>
+</div>
+
+<h2>1. Goal &amp; scope</h2>
+<div class="card">
+<p style="margin-top:0"><b>amd-pcm</b> is a command-line tool built only for AMD processors. It shows live DRAM read and write bandwidth for each memory channel, totals per socket and system, and refreshes every N seconds, in the same layout as <code>pcm-memory</code>.</p>
+<ul>
+<li><b>Written in Rust and built for AMD only.</b> The tool detects Zen generation from CPUID (family and model), then picks the right counter backend. Intel CPUs are rejected with a pointer to Intel PCM.</li>
+<li><b>Supported generations:</b> Zen 2 and Zen 3 use Data Fabric counters (<code>amd_df</code>). Zen 4 and Zen 5 use UMC counters (<code>amd_umc</code>, kernel 6.7+), which split reads and writes natively.</li>
+<li><b>Output modes:</b> live console table (default), CSV (<code>-csv=file</code>), JSON lines, and an optional Prometheus <code>/metrics</code> endpoint.</li>
+<li><b>Out of scope for v1:</b> PMem/CXL, per-process bandwidth, and Windows.</li>
+</ul>
+</div>
+
+<h2>2. Hardware facts verified on this machine</h2>
+<div class="card">
+<p style="margin-top:0">DMI bank locators and live counter reads (<code>perf stat -a -e amd_df/dram_channel_data_controller_N/</code>) give this map:</p>
+<div class="chans">
+  <div class="ch on">DF CS 0<b>Ch A</b>32 GB · live</div>
+  <div class="ch off">DF CS 1<b>Ch B</b>empty · 0</div>
+  <div class="ch on">DF CS 2<b>Ch C</b>32 GB</div>
+  <div class="ch off">DF CS 3<b>Ch D</b>empty</div>
+  <div class="ch on">DF CS 4<b>Ch E</b>32 GB</div>
+  <div class="ch off">DF CS 5<b>Ch F</b>empty</div>
+  <div class="ch on">DF CS 6<b>Ch G</b>32 GB</div>
+  <div class="ch off">DF CS 7<b>Ch H</b>empty</div>
+</div>
+<p class="sub" style="margin-bottom:0">In a 1-second idle sample, channel 0 counted 1.47 M 64-byte requests (about 94 MB/s) and channel 1 counted 0, which matches an empty slot. The map from CS index to letter (0→A, 2→C, …) is still a hypothesis. Phase 0 will confirm it with a per-channel stress test. Empty channels are hidden by default and shown with <code>-all</code>.</p>
+</div>
+
+<h2>3. Target UI (pcm-memory style)</h2>
+<div class="card">
+<pre>
+ amd-pcm memory monitor v0.1 — AMD Ryzen Threadripper PRO 5965WX (Zen 3, DF backend)
+ Interval 1.000 s · DDR4-3200 · 4/8 channels populated · source: amd_df (perf_event)
+
+|---------------------------------------||---------------------------------------|
+|--             Socket  0             --||--            (no socket 1)          --|
+|---------------------------------------||---------------------------------------|
+|--     Memory Channel Monitoring     --||                                       |
+|---------------------------------------||                                       |
+|-- Mem Ch  A: Reads (MB/s):  9214.37 --||                                       |
+|--            Writes(MB/s):  3105.82 --||                                       |
+|--            Util  (%)   :    48.1  --||                                       |
+|-- Mem Ch  C: Reads (MB/s):  9188.04 --||                                       |
+|--            Writes(MB/s):  3097.15 --||                                       |
+|--            Util  (%)   :    48.0  --||                                       |
+|-- Mem Ch  E: Reads (MB/s):  9230.66 --||                                       |
+|--            Writes(MB/s):  3110.40 --||                                       |
+|--            Util  (%)   :    48.2  --||                                       |
+|-- Mem Ch  G: Reads (MB/s):  9201.95 --||                                       |
+|--            Writes(MB/s):  3101.09 --||                                       |
+|--            Util  (%)   :    48.0  --||                                       |
+|-- NODE 0 Mem Read (MB/s) : 36835.02 --||                                       |
+|-- NODE 0 Mem Write(MB/s) : 12414.46 --||                                       |
+|-- NODE 0 Memory (MB/s)   : 49249.48 --||                                       |
+|---------------------------------------||---------------------------------------|
+|--            System DRAM Read Throughput(MB/s):      36835.02                --|
+|--           System DRAM Write Throughput(MB/s):      12414.46                --|
+|--             System DRAM Memory Throughput(MB/s):   49249.48                --|
+|---------------------------------------||---------------------------------------|
+</pre>
+<p class="sub" style="margin-bottom:0">The values above are illustrative. The layout mirrors <code>pcm-memory</code>: two sockets side by side, per-channel read and write lines, node totals, then system totals. The <b>Util %</b> row and the <code>-bar</code> sparkline mode (<code>▁▂▄▆█</code> per channel) are AMD-pcm additions that can be turned off.</p>
+</div>
+
+<h3>Command-line interface (pcm-compatible where possible)</h3>
+<div class="tw"><table>
+<tr><th>Flag</th><th>Meaning</th></tr>
+<tr><td><code>amd-pcm [delay]</code></td><td>Refresh interval in seconds (default 1.0, minimum 0.05)</td></tr>
+<tr><td><code>-csv[=file]</code></td><td>CSV output in pcm-memory column order</td></tr>
+<tr><td><code>-json</code></td><td>One JSON object per interval (for scripting and Grafana)</td></tr>
+<tr><td><code>-all</code></td><td>Also show empty channels</td></tr>
+<tr><td><code>-bar</code></td><td>Compact one-line-per-channel bar view</td></tr>
+<tr><td><code>-i=N</code></td><td>Stop after N samples</td></tr>
+<tr><td><code>-backend=df|umc|msr</code></td><td>Force a counter backend (normally auto-detected)</td></tr>
+<tr><td><code>-serve=:9101</code></td><td>Prometheus exporter mode (run under pm2 behind Caddy over HTTPS)</td></tr>
+<tr><td><code>-- cmd args</code></td><td>Profile only while <code>cmd</code> runs, like <code>pcm-memory -- ./app</code></td></tr>
+</table></div>
+
+<h2>4. Architecture</h2>
+<div class="card">
+<svg viewBox="0 0 900 330" width="100%" role="img" aria-label="amd-pcm architecture">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#888"/></marker></defs>
+  <g font-size="13">
+  <rect x="20" y="20" width="200" height="60" rx="8" fill="none" stroke="#c8102e" stroke-width="2"/>
+  <text x="120" y="45" text-anchor="middle" font-weight="700" fill="currentColor">Topology probe</text>
+  <text x="120" y="65" text-anchor="middle" fill="#888">CPUID · sysfs · DMI (type 17)</text>
+
+  <rect x="20" y="130" width="200" height="170" rx="8" fill="none" stroke="#1f6feb" stroke-width="2"/>
+  <text x="120" y="155" text-anchor="middle" font-weight="700" fill="currentColor">Backend interface</text>
+  <text x="120" y="185" text-anchor="middle" fill="#888">DfBackend (Zen 2/3)</text>
+  <text x="120" y="210" text-anchor="middle" fill="#888">UmcBackend (Zen 4/5)</text>
+  <text x="120" y="235" text-anchor="middle" fill="#888">MsrBackend (fallback)</text>
+  <text x="120" y="270" text-anchor="middle" fill="#888">open() / read() → raw counts</text>
+
+  <rect x="300" y="130" width="220" height="170" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="410" y="155" text-anchor="middle" font-weight="700" fill="currentColor">Sampler + math</text>
+  <text x="410" y="185" text-anchor="middle" fill="#888">Δcount × 64 B / Δt</text>
+  <text x="410" y="210" text-anchor="middle" fill="#888">mux scaling (time_enabled/running)</text>
+  <text x="410" y="235" text-anchor="middle" fill="#888">48-bit wrap handling</text>
+  <text x="410" y="260" text-anchor="middle" fill="#888">per-ch / node / system sums</text>
+
+  <rect x="600" y="20" width="270" height="50" rx="8" fill="none" stroke="#1a7f37" stroke-width="2"/>
+  <text x="735" y="50" text-anchor="middle" fill="currentColor">Console renderer (pcm layout)</text>
+  <rect x="600" y="90" width="270" height="50" rx="8" fill="none" stroke="#1a7f37" stroke-width="2"/>
+  <text x="735" y="120" text-anchor="middle" fill="currentColor">CSV / JSON writer</text>
+  <rect x="600" y="160" width="270" height="50" rx="8" fill="none" stroke="#1a7f37" stroke-width="2"/>
+  <text x="735" y="190" text-anchor="middle" fill="currentColor">Prometheus exporter (-serve)</text>
+  <rect x="600" y="230" width="270" height="50" rx="8" fill="none" stroke="#1a7f37" stroke-width="2"/>
+  <text x="735" y="260" text-anchor="middle" fill="currentColor">Bar / sparkline view</text>
+
+  <path d="M120 80 V128" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M220 215 H298" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M520 200 L598 45" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M520 205 L598 115" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M520 210 L598 185" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M520 220 L598 255" stroke="#888" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  </g>
+</svg>
+<div class="tw"><table>
+<tr><th>Decision</th><th>Choice</th><th>Why</th></tr>
+<tr><td>Language</td><td><b>Rust</b> (stable, edition 2021), Cargo, static musl binary</td><td>Memory-safe access to the raw syscalls and MSRs. A single binary with no runtime dependencies. Backends are a <code>trait</code>, so tests can swap in a mock.</td></tr>
+<tr><td>Crates</td><td><code>perf-event-open-sys</code> (or <code>libc::syscall</code>), <code>raw-cpuid</code>, <code>clap</code>, <code>crossterm</code>, <code>serde</code>/<code>serde_json</code>, <code>csv</code>, <code>tiny_http</code> (for <code>-serve</code>), <code>anyhow</code>/<code>thiserror</code></td><td>Small, well-maintained crates, with no async runtime needed.</td></tr>
+<tr><td>Primary counter access</td><td><code>perf_event_open()</code> on <code>amd_df</code> / <code>amd_umc</code></td><td>The kernel handles counter allocation, multiplexing and the CPU mask. Works with <code>perf_event_paranoid ≤ 0</code> or <code>CAP_PERFMON</code>, without full root.</td></tr>
+<tr><td>Fallback</td><td>Direct MSR access through <code>/dev/cpu/N/msr</code> (DF_PERF_CTL/CTR at <code>0xC0010240–47</code>)</td><td>For kernels without <code>amd_uncore</code>. Needs root and the <code>msr</code> module, which is already loaded here.</td></tr>
+<tr><td>Event definitions</td><td>Table in the code, keyed by (family, model)</td><td>Zen 2, 3, 4 and 5 encode events differently. Raw encodings are used, so the tool does not depend on the <code>perf list</code> aliases.</td></tr>
+<tr><td>Channel labels</td><td>DMI type 17 "Bank Locator" → letter A–H</td><td>Gives the same channel names as the motherboard manual and BIOS.</td></tr>
+</table></div>
+</div>
+
+<h2>5. Per-generation counter strategy</h2>
+<div class="tw card"><table>
+<tr><th>Gen</th><th>PMU</th><th>Event</th><th>Read/Write split</th><th>Counter limit</th></tr>
+<tr><td>Zen 2 (17h)</td><td><code>amd_df</code></td><td>DramChannelDataController<i>N</i> (event 0x07/0x47/0x87/0xC7…, umask 0x38)</td><td class="warn">Combined by default. Phase 0 will test whether a read or write split exists.</td><td>4 DF counters → multiplex 8 channels</td></tr>
+<tr><td><b>Zen 3 (19h, this host)</b></td><td><code>amd_df</code></td><td><code>dram_channel_data_controller_0..7</code> (64 B requests)</td><td class="warn">Same as Zen 2. Phase 0 will test umask variants and calibrate with read-only and write-only kernels.</td><td>4 counters → 2 rotation groups, or count only the 4 populated channels with no multiplexing ✓</td></tr>
+<tr><td>Zen 4 (19h 1x/6x/7x)</td><td><code>amd_umc_N</code></td><td><code>umc_cas_cmd.rd</code> / <code>umc_cas_cmd.wr</code></td><td class="ok">Native</td><td>One PMU per channel, so no contention</td></tr>
+<tr><td>Zen 5 (1Ah)</td><td><code>amd_umc_N</code></td><td>Same as Zen 4 (encodings to be checked)</td><td class="ok">Native</td><td>Per channel</td></tr>
+</table>
+<p class="sub" style="margin-bottom:0"><b>Key optimisation for this host:</b> only 4 of 8 channels have DIMMs, and the DF has exactly 4 counters. amd-pcm will skip empty channels so that all 4 populated channels are counted continuously, with no multiplexing error.</p>
+</div>
+
+<h2>6. Phases &amp; timeline</h2>
+<div class="tl">
+  <div class="st"><h3>Phase 0 — Hardware spike (1 day)</h3>
+  Write a small Rust example (<code>examples/spike_df.rs</code>) that opens raw DF events. Run STREAM-like read-only, write-only (non-temporal stores) and copy kernels pinned to each channel's memory. Outputs: (a) the CS-index → channel-letter map, (b) whether any umask separates reads from writes on Zen 3, (c) a calibration factor (counted bytes vs. bytes the benchmark moved).</div>
+  <div class="st"><h3>Phase 1 — Core library (2 days)</h3>
+  <code>Topology</code> (CPUID, sockets, DF instances, DMI), the <code>Backend</code> interface, <code>DfBackend</code> via perf_event_open with group reads, the sampler (wrap handling and multiplex scaling), and <code>cargo test</code> unit tests with a <code>MockBackend</code>.</div>
+  <div class="st"><h3>Phase 2 — pcm-memory console UI (1.5 days)</h3>
+  Port the two-sockets-per-row box layout, refresh with <code>crossterm</code> (alternate screen), handle SIGINT cleanly, and add the <code>-all</code>, <code>-i</code> and <code>-- cmd</code> flags.</div>
+  <div class="st"><h3>Phase 3 — Outputs (1 day)</h3>
+  CSV in pcm column order, JSON lines, the <code>-bar</code> sparkline view, and the <code>-serve</code> Prometheus exporter (pm2 + Caddy HTTPS config example).</div>
+  <div class="st"><h3>Phase 4 — Zen 4/5 &amp; MSR backends (2 days)</h3>
+  <code>UmcBackend</code> with native read/write counts, and <code>MsrBackend</code> as a fallback. Test on a cloud Zen 4 box (Vast) if one is available.</div>
+  <div class="st"><h3>Phase 5 — Validation &amp; packaging (1 day)</h3>
+  Compare against <code>perf stat -M</code> and the STREAM-reported GB/s (target: within 5%). Measure overhead (target: under 0.5% of one CPU at a 1-second interval). Add a README, a static musl build (<code>x86_64-unknown-linux-musl</code>), a <code>cargo-deb</code> package, a pm2 example and CI running clippy and rustfmt.</div>
+</div>
+
+<h2>7. Bandwidth math</h2>
+<div class="card">
+<pre>
+bytes_ch     = (count_t1 - count_t0) mod 2^48  ×  64          // DF/UMC count 64-byte transfers
+scaled       = bytes_ch × time_enabled / time_running          // only if multiplexed
+MB/s_ch      = scaled / Δt / 1e6                               // pcm uses 1e6 (MB), not MiB
+Util%_ch     = MB/s_ch / (MT/s × 8 B) × 100                    // 3200 MT/s → 25 600 MB/s
+Node total   = Σ channels on socket;  System = Σ nodes
+</pre>
+</div>
+
+<h2>8. Project layout</h2>
+<div class="card"><pre>
+amd-pcm/                       # Cargo workspace
+├── Cargo.toml
+├── src/
+│   ├── main.rs                # clap CLI, main loop, SIGINT (ctrlc)
+│   ├── topology.rs            # raw-cpuid, sysfs, DMI channel labels
+│   ├── backend/mod.rs         # trait CounterBackend { open, sample, channels }
+│   ├── backend/df.rs          # Zen2/3 amd_df via perf_event_open
+│   ├── backend/umc.rs         # Zen4/5 amd_umc
+│   ├── backend/msr.rs         # raw MSR fallback (/dev/cpu/N/msr)
+│   ├── events.rs              # (family,model) → raw encodings
+│   ├── sampler.rs             # deltas, 48-bit wrap, mux scaling
+│   └── render/{console,csv,json,prom,bar}.rs
+├── examples/spike_df.rs, examples/membench.rs   # Phase 0 calibration
+├── tests/                     # cargo test with MockBackend
+└── deploy/amd-pcm.pm2.json, Caddyfile.example
+</pre></div>
+
+<h2>9. Risks &amp; mitigations</h2>
+<div class="tw card"><table>
+<tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+<tr><td>The Zen 3 DF event may not separate reads from writes</td><td class="warn">Medium</td><td>Test umask variants in Phase 0. If there is no split, show <i>Total</i> per channel, and estimate the read/write ratio from core-side events (<code>ls_any_fills_from_sys.dram_io</code> and L3 victim writebacks). Label the estimate clearly as "est."</td></tr>
+<tr><td>The CS-index → physical channel map differs by board or BIOS interleave</td><td>Low–Med</td><td>Confirm with per-channel stress tests. Provide a <code>-map=0:A,2:C,…</code> override.</td></tr>
+<tr><td>Other tools (perf, another amd-pcm) already use the DF counters</td><td>Low</td><td>Detect <code>EBUSY</code> or zero <code>time_running</code> and print a warning in the header.</td></tr>
+<tr><td>Permissions</td><td>Low</td><td>Document <code>setcap cap_perfmon+ep</code>. Check <code>perf_event_paranoid</code> (currently <b>4</b> here, which is restrictive) and explain how to fix it.</td></tr>
+<tr><td>Multi-socket EPYC (NPS modes)</td><td>Low</td><td>Read the DF cpumask from sysfs, which gives one representative CPU per die. Label nodes by NUMA node.</td></tr>
+</table></div>
+
+<h2>10. Acceptance criteria</h2>
+<div class="card"><ul style="margin:0">
+<li>On this 5965WX, <code>sudo amd-pcm 1</code> shows channels A, C, E and G with live read and write (or total) MB/s in the pcm-memory box layout.</li>
+<li>During a STREAM Triad run, the system total is within 5% of the bandwidth STREAM reports, after accounting for write-allocate traffic.</li>
+<li>Binding a load to one channel's memory raises only that channel's line.</li>
+<li><code>-csv</code> output can be read by the same scripts that parse pcm-memory CSV, with the same column order.</li>
+<li>Overhead is under 0.5% of one CPU, and memory use is under 5 MB resident.</li>
+</ul></div>
+
+<p class="sub" style="margin-top:28px">Language: Rust · Total estimate: about 8.5 working days · Next step: approve the plan, then start the Phase 0 hardware spike.</p>
+</div></body></html>
