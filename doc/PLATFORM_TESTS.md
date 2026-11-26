@@ -5,11 +5,11 @@
 ### Docker container instances
 | CPU | Gen | Family/Model detected | Kernel | perf_event_paranoid | CAP_PERFMON | Host PMUs visible |
 |-----|-----|-----------------------|--------|---------------------|-------------|-------------------|
-| EPYC 7452 | Zen 2 | 0x17 / 0x31 → Zen 2 | — | 4 | no | cpu, power, ibs, msr (no `amd_df`, no `amd_l3`) |
+| EPYC 7452 | Zen 2 | not run (package install stalled; access checked by hand) | — | 4 | no | cpu, power, ibs, msr (no `amd_df`, no `amd_l3`) |
 | Ryzen 5 7600 | Zen 4 | 0x19 / 0x61 → Zen 4 ✓ | 7.0.0-43 | 4 | no | cpu, power, power_core (no `amd_umc`) |
 | Ryzen 9 9950X | Zen 5 | 0x1a / 0x44 → Zen 5 ✓ | 6.8.0-151 | 4 | no | cpu, power (no `amd_umc`) |
 
-Result: generation detection was correct on every machine, and both tools fail cleanly with actionable
+Result: generation detection was correct on both machines where the probe ran, and both tools fail cleanly with actionable
 messages. **No counter can be opened inside these containers.** The hosts run with `perf_event_paranoid=4`,
 the containers have no `CAP_PERFMON`/`CAP_SYS_ADMIN`, `/dev/cpu/*/msr` is absent, and the host kernels
 have not loaded `amd_uncore` (no DF/UMC/L3 PMUs). This is a host-policy limit, not a tool bug.
