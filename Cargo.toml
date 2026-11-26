@@ -1,0 +1,47 @@
+[package]
+name = "amd-pcm"
+version = "0.1.0"
+edition = "2021"
+description = "Per-channel DRAM bandwidth monitor for AMD Zen CPUs (pcm-memory style)"
+license = "BSD-3-Clause"
+repository = "https://github.com/baonq-me/amd-pcm"
+readme = "README.md"
+keywords = ["amd", "performance-counters", "memory-bandwidth", "pcm", "zen"]
+categories = ["command-line-utilities", "hardware-support"]
+
+[lib]
+name = "amd_pcm"
+path = "src/lib.rs"
+
+[[bin]]
+name = "amd-pcm-memory"
+path = "src/amd-pcm-memory.rs"
+
+[[bin]]
+name = "amd-pcm-sensor-server"
+path = "src/amd-pcm-sensor-server.rs"
+
+[dependencies]
+libc = "0.2"
+perf-event-open-sys = "4"
+raw-cpuid = "11"
+crossterm = "0.28"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = { version = "0.12", features = ["ssl-rustls"] }
+ctrlc = "3"
+anyhow = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[package.metadata.deb]
+maintainer = "amd-pcm"
+section = "utils"
+assets = [
+  ["target/release/amd-pcm-memory", "usr/bin/", "755"],
+  ["target/release/amd-pcm-sensor-server", "usr/bin/", "755"],
+  ["scripts/systemd/amd-pcm-sensor-server.service", "lib/systemd/system/", "644"],
+]
