@@ -188,3 +188,40 @@ fn history_is_bounded() {
     let (a, b) = h.window(100.0).unwrap();
     assert_eq!(b.wall - a.wall, 3.0);
 }
+
+#[test]
+fn empty_inventory_reports_positive_zero() {
+    // A host where every PMU is blocked (e.g. an unprivileged container) must not emit -0.0.
+    let base = Instant::now();
+    let empty = |k: u64| RawTick {
+        at: base + Duration::from_secs(k),
+        wall: k as f64,
+        mem: vec![],
+        cores: vec![],
+        pkg: vec![],
+        core_energy: vec![],
+        l3: vec![],
+    };
+    let mut inv = inv();
+    inv.channels.clear();
+    inv.cpus.clear();
+    inv.energy_pkg_sockets.clear();
+    inv.energy_cores.clear();
+    inv.ccx.clear();
+    let calc = Calc {
+        inv,
+        mem_split: true,
+        bytes_per_count: 64.0,
+        pkg_scale: 1.0,
+        core_scale: 1.0,
+    };
+    let m = calc.compute(&empty(0), &empty(1));
+    for v in [
+        m.system.instructions_per_s,
+        m.system.cycles_per_s,
+        m.system.dram_total_mbs,
+    ] {
+        assert!(v == 0.0 && v.is_sign_positive(), "got {v:?}");
+    }
+    assert!(!amd_pcm::server::to_json(&m).contains("-0.0"));
+}

@@ -149,7 +149,7 @@ impl Sampler {
             split_rw: self.split,
             system_read_mbs: sum(|s| s.read_mbs),
             system_write_mbs: sum(|s| s.write_mbs),
-            system_total_mbs: sockets.iter().map(|s| s.total_mbs).sum(),
+            system_total_mbs: sockets.iter().map(|s| s.total_mbs).fold(0.0, |a, b| a + b),
             channels,
             sockets,
         }

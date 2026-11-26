@@ -494,12 +494,12 @@ impl Calc {
                 .iter()
                 .filter(|c| c.socket == s)
                 .map(|c| c.instructions_per_s)
-                .sum();
+                .fold(0.0, |a, b| a + b);
             let cyc: f64 = cores
                 .iter()
                 .filter(|c| c.socket == s)
                 .map(|c| c.cycles_per_s)
-                .sum();
+                .fold(0.0, |a, b| a + b);
             sockets.push(SocketMetrics {
                 socket: Some(s),
                 package_watts: (!pkg_w.is_empty()).then(|| pkg_w.iter().sum()),
@@ -515,15 +515,24 @@ impl Calc {
         let sum_opt = |f: fn(&SocketMetrics) -> Option<f64>| -> Option<f64> {
             sockets.iter().map(f).sum::<Option<f64>>()
         };
-        let ins: f64 = sockets.iter().map(|s| s.instructions_per_s).sum();
-        let cyc: f64 = sockets.iter().map(|s| s.cycles_per_s).sum();
+        let ins: f64 = sockets
+            .iter()
+            .map(|s| s.instructions_per_s)
+            .fold(0.0, |a, b| a + b);
+        let cyc: f64 = sockets
+            .iter()
+            .map(|s| s.cycles_per_s)
+            .fold(0.0, |a, b| a + b);
         let system = SocketMetrics {
             socket: None,
             package_watts: sum_opt(|s| s.package_watts),
             cores_watts: sum_opt(|s| s.cores_watts),
             dram_read_mbs: sum_opt(|s| s.dram_read_mbs),
             dram_write_mbs: sum_opt(|s| s.dram_write_mbs),
-            dram_total_mbs: sockets.iter().map(|s| s.dram_total_mbs).sum(),
+            dram_total_mbs: sockets
+                .iter()
+                .map(|s| s.dram_total_mbs)
+                .fold(0.0, |a, b| a + b),
             instructions_per_s: ins,
             cycles_per_s: cyc,
             ipc: if cyc > 0.0 { ins / cyc } else { 0.0 },
