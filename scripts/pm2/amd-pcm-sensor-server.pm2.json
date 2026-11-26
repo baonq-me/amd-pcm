@@ -1,0 +1,12 @@
+{
+  "apps": [
+    {
+      "name": "amd-pcm-sensor-server",
+      "script": "/usr/bin/amd-pcm-sensor-server",
+      "args": ["--listen", "127.0.0.1", "--port", "9738"],
+      "interpreter": "none",
+      "autorestart": true,
+      "max_restarts": 10
+    }
+  ]
+}

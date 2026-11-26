@@ -1,0 +1,7 @@
+# HTTPS front for the Prometheus exporter (amd-pcm listens on loopback only).
+amd-pcm.example.com {
+	basicauth /metrics {
+		prometheus <bcrypt-hash-from-caddy-hash-password>
+	}
+	reverse_proxy 127.0.0.1:9101
+}

@@ -1,0 +1,12 @@
+{
+  "apps": [
+    {
+      "name": "amd-pcm-memory-exporter",
+      "script": "/usr/bin/amd-pcm-memory",
+      "args": ["1", "-serve=127.0.0.1:9101"],
+      "interpreter": "none",
+      "autorestart": true,
+      "max_restarts": 10
+    }
+  ]
+}

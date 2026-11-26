@@ -1,0 +1,14 @@
+[Unit]
+Description=amd-pcm sensor server (AMD Zen performance counters over HTTP)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/amd-pcm-sensor-server --listen 127.0.0.1 --port 9738
+Restart=on-failure
+AmbientCapabilities=CAP_PERFMON CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_PERFMON CAP_DAC_READ_SEARCH
+DynamicUser=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

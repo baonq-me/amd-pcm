@@ -1,0 +1,7 @@
+# HTTPS front for amd-pcm-sensor-server (bound to loopback).
+pcm.example.com {
+	basic_auth {
+		grafana <bcrypt-hash-from-`caddy hash-password`>
+	}
+	reverse_proxy 127.0.0.1:9738
+}
