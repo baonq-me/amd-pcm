@@ -1,8 +1,10 @@
 pub mod bar;
 pub mod console;
 pub mod csv;
+pub mod iio;
 pub mod json;
 pub mod prom;
+pub mod term;
 
 /// Static description of the machine printed above the tables.
 #[derive(Debug, Clone, Default)]
