@@ -102,6 +102,26 @@ impl Pmu {
         })
     }
 
+    /// Build `[config, config1, config2]` from named fields that may live in any config word
+    /// (e.g. amd_iommu keeps `devid`/`devid_mask` in config1).
+    pub fn config_words(&self, fields: &[(&str, u64)]) -> Result<[u64; 3]> {
+        let mut w = [0u64; 3];
+        for (k, v) in fields {
+            let f = self
+                .formats
+                .get(*k)
+                .ok_or_else(|| anyhow!("PMU {} has no format field '{k}'", self.name))?;
+            let i = match f.word.as_str() {
+                "config" => 0,
+                "config1" => 1,
+                "config2" => 2,
+                o => bail!("field {k} lives in unknown word {o}"),
+            };
+            w[i] |= f.encode(*v)?;
+        }
+        Ok(w)
+    }
+
     /// Build `config` from named fields, e.g. [("event", 0x147), ("umask", 0x20)].
     pub fn config(&self, fields: &[(&str, u64)]) -> Result<u64> {
         let mut cfg = 0u64;
@@ -185,10 +205,18 @@ pub struct PerfCounter {
 
 impl PerfCounter {
     pub fn open(type_id: u32, config: u64, cpu: usize) -> Result<Self> {
+        Self::open_words(type_id, [config, 0, 0], cpu)
+    }
+
+    /// Open with config, config1 and config2 (config1/2 are the `bp_addr`/`bp_len` unions).
+    pub fn open_words(type_id: u32, words: [u64; 3], cpu: usize) -> Result<Self> {
+        let config = words[0];
         let mut attr: sys::bindings::perf_event_attr = unsafe { std::mem::zeroed() };
         attr.type_ = type_id;
         attr.size = std::mem::size_of::<sys::bindings::perf_event_attr>() as u32;
         attr.config = config;
+        attr.__bindgen_anon_3.config1 = words[1];
+        attr.__bindgen_anon_4.config2 = words[2];
         attr.read_format = (sys::bindings::PERF_FORMAT_TOTAL_TIME_ENABLED
             | sys::bindings::PERF_FORMAT_TOTAL_TIME_RUNNING) as u64;
         attr.set_disabled(1);
@@ -224,6 +252,16 @@ impl PerfCounter {
     pub fn enable(&self) -> Result<()> {
         if unsafe { sys::ioctls::ENABLE(self.fd, 0) } < 0 {
             bail!("PERF_EVENT_IOC_ENABLE: {}", std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    pub fn disable(&self) -> Result<()> {
+        if unsafe { sys::ioctls::DISABLE(self.fd, 0) } < 0 {
+            bail!(
+                "PERF_EVENT_IOC_DISABLE: {}",
+                std::io::Error::last_os_error()
+            );
         }
         Ok(())
     }
