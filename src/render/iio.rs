@@ -160,9 +160,10 @@ impl IioView {
 
     fn device_row(&self, d: &IoDeviceRate, tree: &str, interval: f64) -> String {
         let st = &self.style;
-        // idle: nothing measured, or only a sub-MB/s IOMMU trickle of unknown direction
+        // idle: nothing measured, or only a small IOMMU trickle of unknown direction (idle
+        // GPUs issue ~10k requests/s, below the level at which NVML is polled)
         let idle = d.total_mbs < 0.05
-            || (d.h2d_mbs.is_none() && d.total_range_mbs.is_some_and(|(_, hi)| hi < 1.0));
+            || (d.h2d_mbs.is_none() && d.total_range_mbs.is_some_and(|(_, hi)| hi < 16.0));
         let name = term::truncate(&format!("{tree} {} {}", d.kind_label(), d.name), NAME_W - 1);
         let name = format!("{name:<NAME_W$}");
         let bdf = format!("{:<9}", d.bdf.get(5..).unwrap_or(&d.bdf));
@@ -181,7 +182,7 @@ impl IioView {
         };
         let bars = if cells == 0 {
             String::new()
-        } else if d.h2d_mbs.is_none() && d.total_mbs > 0.0 {
+        } else if !idle && d.h2d_mbs.is_none() && d.total_mbs > 0.0 {
             // direction unknown (IOMMU only): show the estimated range in the bar area
             let txt = match d.total_range_mbs {
                 Some((lo, hi)) => format!("≈{lo:.0}–{hi:.0} total"),
@@ -617,6 +618,47 @@ mod tests {
         assert!(b.contains("\x1b["));
         let strip = |t: &str| t.lines().map(term::width).collect::<Vec<_>>();
         assert_eq!(strip(&a), strip(&b));
+    }
+
+    #[test]
+    fn background_trickle_renders_as_idle() {
+        let mut s = snap();
+        let d = &mut s.devices[1];
+        d.h2d_mbs = None;
+        d.d2h_mbs = None;
+        d.total_mbs = 0.96;
+        d.total_range_mbs = Some((0.64, 1.28));
+        let v = IioView::new(
+            Style {
+                color: false,
+                unicode: true,
+            },
+            120,
+        );
+        let out = v.render(
+            &IioHeader {
+                cpu: "CPU".into(),
+                interval: 1.0,
+            },
+            &s,
+            None,
+        );
+        let row = out.lines().find(|l| l.contains("42:00.0")).unwrap();
+        assert!(!row.contains("total"), "{row}");
+        // a real unknown-direction load still shows its range
+        let d = &mut s.devices[1];
+        d.total_mbs = 960.0;
+        d.total_range_mbs = Some((640.0, 1280.0));
+        let out = v.render(
+            &IioHeader {
+                cpu: "CPU".into(),
+                interval: 1.0,
+            },
+            &s,
+            None,
+        );
+        let row = out.lines().find(|l| l.contains("42:00.0")).unwrap();
+        assert!(row.contains("≈640–1280 total"), "{row}");
     }
 
     #[test]
