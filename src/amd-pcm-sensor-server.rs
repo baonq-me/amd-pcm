@@ -26,6 +26,8 @@ Usage: amd-pcm-sensor-server [options]
       --all             include empty memory channels
       --total           memory: combined R+W only (no counter multiplexing)
       --map 0:A,3:C     memory channel label overrides
+      --no-io           do not measure CPU↔GPU / CPU↔NIC PCIe bandwidth
+      --io-bpr read:128,write:64   bytes per IOMMU request
   -h, --help            this help
 
 Endpoints: /  /metrics  /persecond  /persecond/N  /inventory  /dashboard  /healthz
@@ -42,6 +44,7 @@ struct Opts {
     daemon: bool,
     debug: bool,
     mem: BackendOptions,
+    io: Option<amd_pcm::io::IoOptions>,
 }
 
 fn parse() -> Result<Opts> {
@@ -61,6 +64,7 @@ fn parse() -> Result<Opts> {
             total_only: false,
             label_map: vec![],
         },
+        io: Some(amd_pcm::io::IoOptions::default()),
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -105,6 +109,18 @@ fn parse() -> Result<Opts> {
                 for p in next(&mut i, inline, "--map")?.split(',') {
                     let (u, l) = p.split_once(':').context("bad --map entry")?;
                     o.mem.label_map.push((u.parse()?, l.to_string()));
+                }
+            }
+            "no-io" => o.io = None,
+            "io-bpr" => {
+                let v = next(&mut i, inline, "--io-bpr")?;
+                let io = o.io.get_or_insert_with(Default::default);
+                for kv in v.split(',') {
+                    match kv.split_once(':') {
+                        Some(("read", x)) => io.bytes_per_read = x.parse()?,
+                        Some(("write", x)) => io.bytes_per_write = x.parse()?,
+                        _ => bail!("--io-bpr expects read:N,write:N"),
+                    }
                 }
             }
             "h" | "help" => {
@@ -166,7 +182,7 @@ fn run() -> Result<()> {
         None => tiny_http::Server::http(&addr).map_err(|e| anyhow::anyhow!("bind {addr}: {e}"))?,
     };
     // Counters are opened after daemon() so they belong to the surviving process.
-    let mut col = Collector::new(&topo, &o.mem)?;
+    let mut col = Collector::with_io(&topo, &o.mem, o.io.as_ref())?;
     for w in &col.inv.warnings {
         eprintln!("amd-pcm-sensor-server: warning: {w}");
     }
@@ -180,12 +196,13 @@ fn run() -> Result<()> {
     });
     let scheme = if o.https { "https" } else { "http" };
     eprintln!(
-        "amd-pcm-sensor-server {}: {} · {} channels · {} CPUs · {} CCX · serving {scheme}://{addr}/",
+        "amd-pcm-sensor-server {}: {} · {} channels · {} CPUs · {} CCX · {} PCIe devices · serving {scheme}://{addr}/",
         env!("CARGO_PKG_VERSION"),
         col.inv.cpu_model,
         col.inv.channels.len(),
         col.inv.cpus.len(),
-        col.inv.ccx.len()
+        col.inv.ccx.len(),
+        col.inv.io.as_ref().map(|i| i.devices.len()).unwrap_or(0)
     );
 
     let stop = Arc::new(AtomicBool::new(false));

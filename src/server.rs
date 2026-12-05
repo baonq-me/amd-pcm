@@ -328,6 +328,9 @@ pub fn prometheus(m: &Metrics) -> String {
             x.socket, x.ccx, x.l3_misses_per_s
         );
     }
+    if let Some(io) = &m.io {
+        prom_io(&mut o, io);
+    }
     fam(&mut o, "l3_hit_ratio", "L3 hit ratio per CCX.");
     for x in &m.ccx {
         if let Some(h) = x.l3_hit_ratio {
@@ -339,6 +342,158 @@ pub fn prometheus(m: &Metrics) -> String {
         }
     }
     o
+}
+
+fn prom_io(o: &mut String, io: &crate::io::IoSnapshot) {
+    let fam = |o: &mut String, name: &str, help: &str| {
+        let _ = writeln!(
+            o,
+            "# HELP amd_pcm_{name} {help}\n# TYPE amd_pcm_{name} gauge"
+        );
+    };
+    let lbl = |d: &crate::io::IoDeviceRate| {
+        format!(
+            "bdf=\"{}\",kind=\"{}\",name=\"{}\",rc=\"{}\"",
+            d.bdf,
+            d.kind.label().to_lowercase(),
+            esc(&d.name),
+            d.root
+        )
+    };
+    fam(
+        o,
+        "pcie_bytes_per_second",
+        "PCIe DMA traffic per device; dir=h2d is CPU-to-device (device reads host memory), d2h is device-to-CPU, total when the direction is unknown.",
+    );
+    for d in &io.devices {
+        let l = lbl(d);
+        match (d.h2d_mbs, d.d2h_mbs) {
+            (Some(h), Some(w)) => {
+                let _ = writeln!(
+                    o,
+                    "amd_pcm_pcie_bytes_per_second{{{l},dir=\"h2d\"}} {:.0}",
+                    h * 1e6
+                );
+                let _ = writeln!(
+                    o,
+                    "amd_pcm_pcie_bytes_per_second{{{l},dir=\"d2h\"}} {:.0}",
+                    w * 1e6
+                );
+            }
+            _ => {
+                let _ = writeln!(
+                    o,
+                    "amd_pcm_pcie_bytes_per_second{{{l},dir=\"total\"}} {:.0}",
+                    d.total_mbs * 1e6
+                );
+            }
+        }
+    }
+    fam(
+        o,
+        "pcie_link_utilization_ratio",
+        "Busier direction / link (or port) capacity per device.",
+    );
+    for d in &io.devices {
+        if let Some(u) = d.util_pct {
+            let _ = writeln!(
+                o,
+                "amd_pcm_pcie_link_utilization_ratio{{{}}} {:.5}",
+                lbl(d),
+                u / 100.0
+            );
+        }
+    }
+    fam(
+        o,
+        "pcie_link_capacity_bytes_per_second",
+        "Payload capacity per direction (PCIe gen x width, or NIC port speed).",
+    );
+    for d in &io.devices {
+        if let Some(c) = d.capacity_mbs {
+            let _ = writeln!(
+                o,
+                "amd_pcm_pcie_link_capacity_bytes_per_second{{{}}} {:.0}",
+                lbl(d),
+                c * 1e6
+            );
+        }
+    }
+    fam(
+        o,
+        "pcie_iommu_requests_per_second",
+        "Translated DMA requests per device (AMD IOMMU PMU).",
+    );
+    for d in &io.devices {
+        if let Some(r) = d.iommu_requests_per_s {
+            let _ = writeln!(
+                o,
+                "amd_pcm_pcie_iommu_requests_per_second{{{}}} {:.0}",
+                lbl(d),
+                r
+            );
+        }
+    }
+    fam(
+        o,
+        "pcie_device_bytes_per_second",
+        "Raw device-side counters (NVML rx/tx, netdev tx/rx, amdgpu) as h2d/d2h.",
+    );
+    for d in &io.devices {
+        if let (Some(h), Some(w)) = (d.device_h2d_raw_mbs, d.device_d2h_raw_mbs) {
+            let l = lbl(d);
+            let _ = writeln!(
+                o,
+                "amd_pcm_pcie_device_bytes_per_second{{{l},dir=\"h2d\"}} {:.0}",
+                h * 1e6
+            );
+            let _ = writeln!(
+                o,
+                "amd_pcm_pcie_device_bytes_per_second{{{l},dir=\"d2h\"}} {:.0}",
+                w * 1e6
+            );
+        }
+    }
+    fam(
+        o,
+        "pcie_source_disagreement",
+        "1 when IOMMU and device-side counters disagree.",
+    );
+    for d in &io.devices {
+        let _ = writeln!(
+            o,
+            "amd_pcm_pcie_source_disagreement{{{}}} {}",
+            lbl(d),
+            d.disagree as u8
+        );
+    }
+    fam(
+        o,
+        "root_complex_iommu_requests_per_second",
+        "All translated DMA requests per IOMMU / root complex (incl. unlisted devices).",
+    );
+    for r in &io.roots {
+        if let Some(q) = r.iommu_requests_per_s {
+            let _ = writeln!(
+                o,
+                "amd_pcm_root_complex_iommu_requests_per_second{{rc=\"{}\"}} {:.0}",
+                r.root, q
+            );
+        }
+    }
+    fam(o, "io_bytes_per_second", "CPU-GPU and CPU-NIC totals.");
+    for (k, t) in [("gpu", &io.gpu), ("nic", &io.nic)] {
+        let _ = writeln!(
+            o,
+            "amd_pcm_io_bytes_per_second{{class=\"{k}\",dir=\"h2d\"}} {:.0}",
+            t.h2d_mbs * 1e6
+        );
+        let _ = writeln!(
+            o,
+            "amd_pcm_io_bytes_per_second{{class=\"{k}\",dir=\"d2h\"}} {:.0}",
+            t.d2h_mbs * 1e6
+        );
+    }
 }
 
 /// Grafana dashboard (import via Dashboards → Import, pick a Prometheus datasource).
@@ -367,7 +522,11 @@ pub fn grafana_dashboard() -> String {
             panel(5, "IPC per socket", "amd_pcm_socket_ipc", "S{{socket}}", "none", 0, 16),
             panel(6, "Effective GHz per CPU", "amd_pcm_thread_effective_ghz", "cpu {{cpu}}", "none", 12, 16),
             panel(7, "L3 hit ratio per CCX", "amd_pcm_l3_hit_ratio", "S{{socket}} CCX {{ccx}}", "percentunit", 0, 24),
-            panel(8, "DRAM channel utilisation", "amd_pcm_dram_channel_utilization_ratio", "S{{socket}} Ch{{channel}}", "percentunit", 12, 24)
+            panel(8, "DRAM channel utilisation", "amd_pcm_dram_channel_utilization_ratio", "S{{socket}} Ch{{channel}}", "percentunit", 12, 24),
+            panel(9, "CPU↔GPU bandwidth per GPU", "amd_pcm_pcie_bytes_per_second{kind=~\"gpu|acc\"}", "{{name}} {{bdf}} {{dir}}", "Bps", 0, 32),
+            panel(10, "CPU↔NIC bandwidth per NIC", "amd_pcm_pcie_bytes_per_second{kind=\"nic\"}", "{{name}} {{bdf}} {{dir}}", "Bps", 12, 32),
+            panel(11, "PCIe link utilisation", "amd_pcm_pcie_link_utilization_ratio", "{{name}} {{bdf}}", "percentunit", 0, 40),
+            panel(12, "IO totals", "amd_pcm_io_bytes_per_second", "{{class}} {{dir}}", "Bps", 12, 40)
         ]
     });
     serde_json::to_string_pretty(&d).unwrap_or_default()

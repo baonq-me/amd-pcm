@@ -11,7 +11,7 @@ pub const PAGE: &str = r##"<!doctype html>
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .kpi .v{font-size:22px;font-weight:650;display:block;font-variant-numeric:tabular-nums}.kpi .k{font-size:12px;color:var(--mute)}
 .two{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:10px}@media(max-width:760px){.two{grid-template-columns:1fr}}
-.row{display:grid;grid-template-columns:92px 1fr 128px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.row{display:grid;grid-template-columns:110px 1fr 140px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .track{height:10px;background:var(--grid);border-radius:4px;overflow:hidden;display:flex;gap:2px}.track i{display:block;height:100%}
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:3px}.heat div{border-radius:4px;padding:4px 0;text-align:center;font-size:11px;font-variant-numeric:tabular-nums}
@@ -33,6 +33,8 @@ svg text{font-size:11px;fill:var(--mute)}a{color:var(--s1)}
  <div class="card"><h2>Memory channels</h2><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Read</span><span><i class="sw" style="background:var(--s2)"></i>Write</span><span>bar scale = channel peak</span></div><div id="chans"></div></div>
  <div class="card"><h2>L3 hit ratio per CCX</h2><div id="l3"></div><h2 style="margin-top:12px">Core power (W)</h2><div id="cpw"></div></div>
 </div>
+<div class="card" style="margin-top:10px" id="iocard"><h2>CPU↔GPU and CPU↔NIC (PCIe, MB/s)</h2>
+<div class="legend"><span><i class="sw" style="background:var(--s1)"></i>CPU→device</span><span><i class="sw" style="background:var(--s2)"></i>device→CPU</span><span>bar scale = link / port capacity · ⚠ = sources disagree</span></div><div id="io"></div></div>
 <div class="card" style="margin-top:10px"><h2>Effective GHz per logical CPU</h2><div class="heat" id="heat"></div></div>
 <p class="mute">Endpoints: <a href="/metrics">/metrics</a> · <a href="/persecond">/persecond</a> · <a href="/persecond/10">/persecond/10</a> · <a href="/inventory">/inventory</a> · <a href="/dashboard">/dashboard</a></p>
 </div>
@@ -53,6 +55,7 @@ async function tick(){try{
  if(m.memory)bars($('chans'),m.memory.channels.map(c=>({n:`S${c.socket} Ch${c.channel}${c.label?' ['+c.label+']':''}`,parts:c.read_mbs!=null?[{v:c.read_mbs/PEAK,c:'var(--s1)'},{v:c.write_mbs/PEAK,c:'var(--s2)'}]:[{v:c.total_mbs/PEAK,c:'var(--s1)'}],t:c.read_mbs!=null?`${f(c.read_mbs/1000)} / ${f(c.write_mbs/1000)} GB/s`:`${f(c.total_mbs/1000)} GB/s`})));
  bars($('l3'),m.ccx.map(x=>({n:`CCX ${x.ccx}`,parts:[{v:x.l3_hit_ratio??0,c:'var(--s1)'}],t:x.l3_hit_ratio!=null?f(x.l3_hit_ratio*100)+' %':'idle'})));
  const mx=Math.max(1,...m.core_energy.map(c=>c.watts));bars($('cpw'),m.core_energy.map(c=>({n:`core ${c.core}`,parts:[{v:c.watts/mx,c:'var(--s1)'}],t:f(c.watts,2)+' W'})));
+ if(m.io){bars($('io'),m.io.devices.map(d=>{const cap=d.capacity_mbs||1;const fm=v=>v==null?'—':f(v,0);return {n:`${d.kind.toUpperCase()} ${d.bdf.slice(5)}`,parts:d.h2d_mbs!=null?[{v:d.h2d_mbs/cap,c:'var(--s1)'},{v:d.d2h_mbs/cap,c:'var(--s2)'}]:[{v:d.total_mbs/cap,c:'var(--mute)'}],t:`${d.disagree?'⚠ ':''}${fm(d.h2d_mbs)} / ${fm(d.d2h_mbs)}`}}));$('io').insertAdjacentHTML('beforeend',`<div class="mute" style="font-size:12px;margin-top:6px">GPU total ${f(m.io.gpu.total_mbs/1000,2)} GB/s · NIC total ${f(m.io.nic.total_mbs/1000,2)} GB/s · sources ${m.io.sources.join(', ')}</div>`)}else{$('iocard').style.display='none'}
  const gmax=Math.max(4.6,...m.cores.map(c=>c.effective_ghz));$('heat').innerHTML=m.cores.map(c=>{const a=Math.min(1,c.effective_ghz/gmax);return `<div title="cpu ${c.cpu} · core ${c.core} · IPC ${f(c.ipc,2)}" style="background:color-mix(in srgb,var(--seq1) ${(a*100).toFixed(0)}%,var(--seq0));color:${a>.55?'#fff':'var(--ink)'}">${c.cpu}<br>${f(c.effective_ghz,1)}</div>`}).join('');
 }catch(e){console.error(e)}}
 tick();setInterval(tick,1000);

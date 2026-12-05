@@ -231,6 +231,118 @@
       ],
       "title": "DRAM channel utilisation",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 9,
+      "targets": [
+        {
+          "expr": "amd_pcm_pcie_bytes_per_second{kind=~\"gpu|acc\"}",
+          "legendFormat": "{{name}} {{bdf}} {{dir}}",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU↔GPU bandwidth per GPU",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "id": 10,
+      "targets": [
+        {
+          "expr": "amd_pcm_pcie_bytes_per_second{kind=\"nic\"}",
+          "legendFormat": "{{name}} {{bdf}} {{dir}}",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU↔NIC bandwidth per NIC",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "id": 11,
+      "targets": [
+        {
+          "expr": "amd_pcm_pcie_link_utilization_ratio",
+          "legendFormat": "{{name}} {{bdf}}",
+          "refId": "A"
+        }
+      ],
+      "title": "PCIe link utilisation",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "id": 12,
+      "targets": [
+        {
+          "expr": "amd_pcm_io_bytes_per_second",
+          "legendFormat": "{{class}} {{dir}}",
+          "refId": "A"
+        }
+      ],
+      "title": "IO totals",
+      "type": "timeseries"
     }
   ],
   "refresh": "5s",
