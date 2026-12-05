@@ -5,6 +5,7 @@
 //!   * core energy       — `power_core` PMU (RAPL energy-core), per physical core
 //!   * cycles/instr      — core PMU (PERF_TYPE_HARDWARE), per logical CPU
 //!   * L3 access/miss    — `amd_l3` PMU, per CCX (L3 complex)
+//!   * PCIe per device   — IOMMU PMU + NVML/netdev (CPU↔GPU, CPU↔NIC), see `io`
 use crate::backend::{self, BackendOptions, Channel, ChannelReading, CounterBackend};
 use crate::pmu::{cpu_package, PerfCounter, Pmu, Reading};
 use crate::sampler::{delta_bytes, Sampler};
@@ -50,6 +51,8 @@ pub struct Inventory {
     pub ccx: Vec<CcxId>,
     pub channel_peak_mbs: Option<f64>,
     pub warnings: Vec<String>,
+    /// PCIe devices monitored for CPU↔GPU / CPU↔NIC bandwidth
+    pub io: Option<crate::io::IoInventory>,
 }
 
 /// One raw sample of every counter (cumulative values).
@@ -62,6 +65,7 @@ pub struct RawTick {
     pub pkg: Vec<Reading>,
     pub core_energy: Vec<Reading>,
     pub l3: Vec<(Reading, Reading)>, // (accesses, misses)
+    pub io: Option<crate::io::IoTick>,
 }
 
 pub struct Collector {
@@ -75,6 +79,7 @@ pub struct Collector {
     core_energy: Vec<PerfCounter>,
     core_scale: f64,
     l3: Vec<(PerfCounter, PerfCounter)>,
+    io: Option<crate::io::IoMonitor>,
 }
 
 fn read_scale(pmu: &str, ev: &str) -> f64 {
@@ -125,6 +130,15 @@ fn enable_all<'a>(it: impl IntoIterator<Item = &'a PerfCounter>) -> Result<()> {
 
 impl Collector {
     pub fn new(topo: &Topology, mem_opts: &BackendOptions) -> Result<Self> {
+        Self::with_io(topo, mem_opts, None)
+    }
+
+    /// Like `new`, plus PCIe per-device bandwidth when `io` is given.
+    pub fn with_io(
+        topo: &Topology,
+        mem_opts: &BackendOptions,
+        io: Option<&crate::io::IoOptions>,
+    ) -> Result<Self> {
         let mut warnings = Vec::new();
         // --- memory
         let mem = match backend::create(topo, mem_opts) {
@@ -256,6 +270,16 @@ impl Collector {
                 }
             }
         }
+        let io = io.and_then(|o| match crate::io::IoMonitor::new(o) {
+            Ok(m) => {
+                warnings.extend(m.inv.warnings.iter().map(|w| format!("io: {w}")));
+                Some(m)
+            }
+            Err(e) => {
+                warnings.push(format!("PCIe bandwidth disabled: {e:#}"));
+                None
+            }
+        });
         enable_all(cores.iter().flat_map(|(a, b)| [a, b]))?;
         enable_all(pkg.iter())?;
         enable_all(core_energy.iter())?;
@@ -276,6 +300,7 @@ impl Collector {
             ccx,
             channel_peak_mbs: topo.channel_peak_mbs(),
             warnings,
+            io: io.as_ref().map(|m| m.inv.clone()),
         };
         Ok(Self {
             inv,
@@ -288,6 +313,7 @@ impl Collector {
             core_energy,
             core_scale: read_scale("power_core", "energy-core"),
             l3,
+            io,
         })
     }
 
@@ -317,6 +343,10 @@ impl Collector {
             .iter()
             .map(|(a, m)| Ok((a.read()?, m.read()?)))
             .collect::<Result<_>>()?;
+        let io = match self.io.as_mut() {
+            Some(m) => Some(m.read()?),
+            None => None,
+        };
         Ok(RawTick {
             at,
             wall,
@@ -325,6 +355,7 @@ impl Collector {
             pkg,
             core_energy,
             l3,
+            io,
         })
     }
 
@@ -335,6 +366,7 @@ impl Collector {
             bytes_per_count: self.bytes_per_count,
             pkg_scale: self.pkg_scale,
             core_scale: self.core_scale,
+            io: self.io.as_ref().map(|m| m.calc()),
         }
     }
 }
@@ -394,6 +426,7 @@ pub struct Metrics {
     pub cores: Vec<CoreMetrics>,
     pub core_energy: Vec<CoreEnergyMetrics>,
     pub ccx: Vec<CcxMetrics>,
+    pub io: Option<crate::io::IoSnapshot>,
 }
 
 /// Everything needed to turn two RawTicks into Metrics (cheap to clone; no fds).
@@ -404,6 +437,7 @@ pub struct Calc {
     pub bytes_per_count: f64,
     pub pkg_scale: f64,
     pub core_scale: f64,
+    pub io: Option<crate::io::IoCalc>,
 }
 
 fn rate(a: &Reading, b: &Reading, dt: f64) -> f64 {
@@ -537,6 +571,10 @@ impl Calc {
             cycles_per_s: cyc,
             ipc: if cyc > 0.0 { ins / cyc } else { 0.0 },
         };
+        let io = match (&self.io, &a.io, &b.io) {
+            (Some(c), Some(x), Some(y)) => Some(c.compute(x, y)),
+            _ => None,
+        };
         Metrics {
             timestamp: b.wall,
             interval_s: dt,
@@ -546,6 +584,7 @@ impl Calc {
             cores,
             core_energy,
             ccx,
+            io,
         }
     }
 }

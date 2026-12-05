@@ -51,6 +51,7 @@ fn inv() -> Inventory {
         }],
         channel_peak_mbs: Some(25600.0),
         warnings: vec![],
+        io: None,
     }
 }
 
@@ -71,6 +72,7 @@ fn tick(base: Instant, k: u64) -> RawTick {
         pkg: vec![r(k * 100 * (1u64 << 32), t)], // scale 2^-32 J => 100 W
         core_energy: vec![r(k * 5 * (1u64 << 32), t)], // 5 W
         l3: vec![(r(k * 1000, t), r(k * 250, t))],
+        io: None,
     }
 }
 
@@ -89,6 +91,7 @@ fn shared(n: u64) -> Arc<Shared> {
             bytes_per_count: 64.0,
             pkg_scale: scale,
             core_scale: scale,
+            io: None,
         },
         interval: 1.0,
     })
@@ -201,6 +204,7 @@ fn empty_inventory_reports_positive_zero() {
         pkg: vec![],
         core_energy: vec![],
         l3: vec![],
+        io: None,
     };
     let mut inv = inv();
     inv.channels.clear();
@@ -214,6 +218,7 @@ fn empty_inventory_reports_positive_zero() {
         bytes_per_count: 64.0,
         pkg_scale: 1.0,
         core_scale: 1.0,
+        io: None,
     };
     let m = calc.compute(&empty(0), &empty(1));
     for v in [
