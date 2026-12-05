@@ -8,7 +8,7 @@ The goal was to validate amd-pcm on Zen 2, Zen 4 and Zen 5 using cheap Vast.ai m
 
 ## Symptom
 
-**Containers** (2026-11-26, from [`doc/PLATFORM_TESTS.md`](../doc/PLATFORM_TESTS.md)):
+**Containers** (2026-11-26, from [`docs/PLATFORM_TESTS.md`](PLATFORM_TESTS.md)):
 
 | CPU | Gen | Family / model detected | Kernel | `perf_event_paranoid` | `CAP_PERFMON` | PMUs visible in the container |
 |---|---|---|---|---:|---|---|
@@ -64,7 +64,7 @@ Not fixed. Nothing in amd-pcm can unblock these environments. The test still pro
 |---|---|
 | `30b3732` | Empty `f64` sums printed `-0.0` when every PMU was blocked ([15](15-negative-zero-in-output.md)) |
 | `1889bb5` | The permission hint named `amd-pcm-memory` even in the sensor server. It now names the running binary and mentions container policy ([17](17-permissions-and-capabilities.md)) |
-| `b431b65`, `d186ac0` | `doc/PLATFORM_TESTS.md` test log. Zen 2 detection marked as "not observed" because the probe never ran there |
+| `b431b65`, `d186ac0` | `docs/PLATFORM_TESTS.md` test log. Zen 2 detection marked as "not observed" because the probe never ran there |
 
 What would close this issue, in order of value (from the test report):
 
@@ -89,7 +89,7 @@ amd_df  amd_iommu_0  amd_iommu_1  amd_iommu_2  amd_iommu_3  amd_l3  breakpoint  
 kprobe  msr  power  power_core  software  tracepoint  uprobe
 ```
 
-Run summary from [`doc/amd-pcm-vast-platform-test-report.html`](../doc/amd-pcm-vast-platform-test-report.html):
+Run summary from [`docs/reports/amd-pcm-vast-platform-test-report.html`](reports/amd-pcm-vast-platform-test-report.html):
 
 | Item | Value |
 |---|---|
@@ -122,8 +122,8 @@ sudo ./target/release/amd-pcm-memory 1 -i=3          # the real test
 
 ## Related
 
-- [`doc/PLATFORM_TESTS.md`](../doc/PLATFORM_TESTS.md), the cross-platform test log
-- [`doc/amd-pcm-vast-platform-test-report.html`](../doc/amd-pcm-vast-platform-test-report.html), the full report
+- [`docs/PLATFORM_TESTS.md`](PLATFORM_TESTS.md), the cross-platform test log
+- [`docs/reports/amd-pcm-vast-platform-test-report.html`](reports/amd-pcm-vast-platform-test-report.html), the full report
 - Commits `b431b65`, `d186ac0`, `956de9b` (test log and report), `30b3732`, `1889bb5` (fixes found by the test)
 - [15 · Negative zero in output](15-negative-zero-in-output.md), [17 · Permissions and capabilities](17-permissions-and-capabilities.md)
 - [README support matrix](../README.md#support-matrix)

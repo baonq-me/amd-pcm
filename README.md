@@ -132,7 +132,7 @@ sudo amd-pcm-iio [delay] [-gpu|-nic] [-dev=41:00.0,...] [-active] [-sort=bw] [-c
 ![amd-pcm-iio accuracy](docs/assets/readme-accuracy-iio.svg)
 
 The IOMMU must be enabled, and its PMU needs root or `CAP_PERFMON`. GPU↔GPU P2P traffic is not
-visible. Overhead is 0.2–2 % of one core. See [doc/IIO.md](doc/IIO.md) for the full guide.
+visible. Overhead is 0.2–2 % of one core. See [docs/IIO.md](docs/IIO.md) for the full guide.
 
 ## amd-pcm-sensor-server
 
@@ -167,8 +167,8 @@ per-core power, L3 hit ratio per CCX, the PCIe card per device, and effective GH
 </tr>
 </table>
 
-Disable PCIe metrics with `--no-io`. See [doc/SENSOR_SERVER.md](doc/SENSOR_SERVER.md) for the metric
-list and [doc/IIO.md](doc/IIO.md#sensor-server) for the PCIe metrics. Deployment examples (systemd,
+Disable PCIe metrics with `--no-io`. See [docs/SENSOR_SERVER.md](docs/SENSOR_SERVER.md) for the metric
+list and [docs/IIO.md](docs/IIO.md#sensor-server) for the PCIe metrics. Deployment examples (systemd,
 pm2, Caddy for HTTPS, Prometheus + Grafana) are in [`scripts/`](scripts/README.md).
 
 ## Support matrix
@@ -228,8 +228,7 @@ backend needs real root. File capabilities are ignored on `nosuid` mounts. See
 | `tests/` | integration tests with mock counters and a synthetic sysfs tree |
 | `examples/` | `membench` calibration load, `spike_df` DF umask sweep, `gpu_copy.cu` PCIe load generator, `iommu_probe` raw IOMMU PMU reader |
 | `scripts/` | systemd, pm2, Caddy (HTTPS), Grafana/Prometheus configs, `validation/iio_validate.py`, `tools/ansi2svg.py` |
-| `doc/` | sensor-server and amd-pcm-iio guides, hardware findings, plans and validation reports |
-| `docs/` | one illustrated document per problem found during development |
+| `docs/` | guides ([IIO.md](docs/IIO.md), [SENSOR_SERVER.md](docs/SENSOR_SERVER.md)), hardware findings, one illustrated document per problem, and plans and validation reports in [`docs/reports/`](docs/reports/) |
 
 ## License
 

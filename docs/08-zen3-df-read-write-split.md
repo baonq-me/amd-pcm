@@ -80,7 +80,7 @@ The MSR backend (`src/backend/msr.rs`) uses the same constants through `df_ctl_v
 ## Evidence
 ![DF umask sweep: 0x20 tracks reads, 0x18 tracks writes](assets/08-df-umask-sweep.svg)
 
-Umask sweep on one channel, 1 s per umask (from [doc/PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md)), MB/s:
+Umask sweep on one channel, 1 s per umask (from [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md)), MB/s:
 
 | umask | read-only load | NT-write load | copy load |
 |------:|---------------:|--------------:|----------:|
@@ -117,6 +117,6 @@ Under `membench r` the `umask=0x20` line should carry almost all of the `0x38` t
 ## Related
 - [`src/events.rs`](../src/events.rs), [`src/backend/df.rs`](../src/backend/df.rs), [`src/backend/msr.rs`](../src/backend/msr.rs), [`src/backend/umc.rs`](../src/backend/umc.rs)
 - [`examples/spike_df.rs`](../examples/spike_df.rs), [`examples/membench.rs`](../examples/membench.rs) (added in `0f6d954`)
-- [doc/PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md) (`8f3c673`)
+- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) (`8f3c673`)
 - Commits: `79efdbe` (event constants), `4214513` (backends)
 - [05 · Zen 3 DF books DMA reads as writes](05-zen3-df-books-dma-reads-as-writes.md), [09 · Counter multiplexing and wrap](09-counter-multiplexing-and-wrap.md), [12 · Accuracy window misalignment](12-accuracy-window-misalignment.md)

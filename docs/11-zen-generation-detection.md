@@ -100,7 +100,7 @@ The unit test `topology::tests::gens` pins the 5965WX (0x19/0x08 → Zen 3), Gen
 | Ryzen 9 9950X | rented cloud container | 0x1a / 0x44 | Zen 5 ✓ | 0x25 → unknown |
 | EPYC 7452 | rented cloud container | not run (package install stalled) | — | — |
 
-Cloud results are from [doc/PLATFORM_TESTS.md](../doc/PLATFORM_TESTS.md). Detection was checked there, but no DRAM counters could be opened in those containers (`perf_event_paranoid=4`, no `amd_uncore`). The Zen 2, Zen 4 and Zen 5 backends themselves are still unvalidated on hardware.
+Cloud results are from [docs/PLATFORM_TESTS.md](PLATFORM_TESTS.md). Detection was checked there, but no DRAM counters could be opened in those containers (`perf_event_paranoid=4`, no `amd_uncore`). The Zen 2, Zen 4 and Zen 5 backends themselves are still unvalidated on hardware.
 
 ## How to check it yourself
 ```bash
@@ -113,5 +113,5 @@ cargo test --lib topology::tests::gens
 ## Related
 - [`src/topology.rs`](../src/topology.rs) (`CpuInfo::detect`, `ZenGen::from_family_model`), [`src/backend/mod.rs`](../src/backend/mod.rs) (`create`), [`src/events.rs`](../src/events.rs) (`df_rw_split_supported`)
 - Commits: `79efdbe` (topology and generation detection), `b431b65` / `d186ac0` (cloud test log)
-- [doc/PLATFORM_TESTS.md](../doc/PLATFORM_TESTS.md)
+- [docs/PLATFORM_TESTS.md](PLATFORM_TESTS.md)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [10 · DIMM slot labels](10-dimm-slot-labels.md)

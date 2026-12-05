@@ -143,4 +143,4 @@ grep -rn '\.sum()' src/ | grep -v is_empty
 - [`tests/sensor_server.rs`](../tests/sensor_server.rs), `empty_inventory_reports_positive_zero`
 - Commit `30b3732` (collector: report positive zero when no counters are available)
 - [18 · Cloud test machines block counters](18-cloud-test-machines-block-counters.md), where it was found
-- [`doc/PLATFORM_TESTS.md`](../doc/PLATFORM_TESTS.md), "Bugs found and fixed"
+- [`docs/PLATFORM_TESTS.md`](PLATFORM_TESTS.md), "Bugs found and fixed"

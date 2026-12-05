@@ -134,6 +134,6 @@ Under systemd or pm2, do not pass `-d`. Both supervisors expect the process to s
 
 - [`src/amd-pcm-sensor-server.rs`](../src/amd-pcm-sensor-server.rs), `run()`
 - Commit `c311d02` (sensor-server: add amd-pcm-sensor-server with Prometheus, JSON and live dashboard)
-- [`doc/SENSOR_SERVER.md`](../doc/SENSOR_SERVER.md), options and deployment
+- [`docs/SENSOR_SERVER.md`](SENSOR_SERVER.md), options and deployment
 - [`scripts/systemd/amd-pcm-sensor-server.service`](../scripts/systemd/amd-pcm-sensor-server.service)
 - `fork(2)`: "The child process is created with a single thread—the one that called fork()."

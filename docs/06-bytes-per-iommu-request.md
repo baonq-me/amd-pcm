@@ -113,5 +113,5 @@ sudo ./target/release/amd-pcm-iio -bpr=read:N,write:M
 
 * `src/io/mod.rs` (`DEFAULT_BYTES_PER_READ/WRITE`, `fuse`), `src/amd-pcm-iio.rs` (`-bpr`), `src/amd-pcm-sensor-server.rs` (`--io-bpr`), `scripts/validation/iio_validate.py`
 * Commits `012789b` (defaults), `1c5f41e` (`-bpr`), `3664d20` (`--io-bpr`), `e88a5d4` (harness)
-* [doc/IIO.md § Bytes per request](../doc/IIO.md#bytes-per-request)
+* [docs/IIO.md § Bytes per request](IIO.md#bytes-per-request)
 * [02 · IOMMU counts have no direction](02-iommu-counts-have-no-direction.md), [07 · Validating NIC bandwidth](07-validating-nic-bandwidth.md)

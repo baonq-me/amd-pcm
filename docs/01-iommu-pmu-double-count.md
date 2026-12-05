@@ -99,5 +99,5 @@ If the plain-read deltas stay flat on your kernel, the driver has been fixed; am
 
 * `src/io/iommu.rs` (module comment and `read()`), `examples/iommu_probe.rs`, `src/pmu.rs` (`disable`/`enable`, added in `ba8223d`)
 * Commit `012789b` (io: per-device PCIe bandwidth from IOMMU PMU, NVML, amdgpu and netdev counters)
-* [doc/IIO.md](../doc/IIO.md#iommu-pmu-periodic-read-workaround)
+* [docs/IIO.md](IIO.md#iommu-pmu-periodic-read-workaround)
 * [02 · IOMMU counts have no direction](02-iommu-counts-have-no-direction.md), [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md)

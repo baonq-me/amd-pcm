@@ -85,5 +85,5 @@ Compare both numbers with the `r: NNNNN MB/s` line that membench prints on stder
 
 ## Related
 - [`examples/membench.rs`](../examples/membench.rs) (`0f6d954`), [`src/sampler.rs`](../src/sampler.rs) (`Sampler::overall`)
-- [doc/PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md) (`8f3c673`), [`scripts/validation/iio_validate.py`](../scripts/validation/iio_validate.py) (the amd-pcm-iio harness, which uses the same idea: a warm-up skip and a steady window)
+- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) (`8f3c673`), [`scripts/validation/iio_validate.py`](../scripts/validation/iio_validate.py) (the amd-pcm-iio harness, which uses the same idea: a warm-up skip and a steady window)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [09 · Counter multiplexing and wrap](09-counter-multiplexing-and-wrap.md), [13 · Uneven channel traffic](13-uneven-channel-traffic.md)

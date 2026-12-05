@@ -74,6 +74,7 @@ flowchart LR
 - Charts are SVG files in [`assets/`](assets/) with a white background, so they read in both GitHub
   themes. Hover a bar for its exact value.
 - Commit hashes refer to [github.com/baonq-me/amd-pcm](https://github.com/baonq-me/amd-pcm).
-- The longer guides live in [`../doc/`](../doc/): [IIO.md](../doc/IIO.md),
-  [SENSOR_SERVER.md](../doc/SENSOR_SERVER.md), [PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md) and
-  [PLATFORM_TESTS.md](../doc/PLATFORM_TESTS.md).
+- The longer guides sit next to these documents: [IIO.md](IIO.md) (amd-pcm-iio),
+  [SENSOR_SERVER.md](SENSOR_SERVER.md), [PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) (Zen 3 hardware
+  findings) and [PLATFORM_TESTS.md](PLATFORM_TESTS.md). Plans and validation reports (HTML) are in
+  [`reports/`](reports/).

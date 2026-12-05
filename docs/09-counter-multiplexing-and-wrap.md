@@ -116,5 +116,5 @@ sudo modprobe msr && sudo ./target/release/amd-pcm-memory 1 -i=2 -backend=msr
 ## Related
 - [`src/sampler.rs`](../src/sampler.rs), [`src/backend/msr.rs`](../src/backend/msr.rs), [`src/backend/df.rs`](../src/backend/df.rs), [`src/render/console.rs`](../src/render/console.rs), [`tests/sampler.rs`](../tests/sampler.rs)
 - Commits: `c1282d3` (sampler with multiplex scaling and wrap handling), `4214513` (backends), `c5ef6fd` (`-total` option)
-- [doc/PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md)
+- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [12 · Accuracy window misalignment](12-accuracy-window-misalignment.md)

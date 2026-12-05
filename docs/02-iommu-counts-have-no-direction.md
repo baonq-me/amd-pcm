@@ -106,5 +106,5 @@ In `-json` output, `device_h2d_raw_mbs` / `device_d2h_raw_mbs` are the device-si
 
 * `src/io/mod.rs` (`fuse`, `nvml_estimate`, thresholds), `src/io/iommu.rs`, `src/io/nvml.rs`, `src/io/netdev.rs`, `src/io/amdgpu.rs`, `src/render/iio.rs`
 * Commits `012789b` (fusion), `1c5f41e` (amd-pcm-iio), `e88a5d4` (validation harness)
-* [doc/IIO.md § Fusion](../doc/IIO.md#fusion)
+* [docs/IIO.md § Fusion](IIO.md#fusion)
 * [03 · NVML direction sampling](03-nvml-direction-sampling.md), [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md), [01 · IOMMU PMU double count](01-iommu-pmu-double-count.md)

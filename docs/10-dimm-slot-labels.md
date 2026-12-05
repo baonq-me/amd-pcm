@@ -129,5 +129,5 @@ cargo test --lib dmi
 ## Related
 - [`src/topology.rs`](../src/topology.rs) (`channel_labels`, `read_edac`), [`src/dmi.rs`](../src/dmi.rs) (`parse_type17`, tests), [`src/backend/mod.rs`](../src/backend/mod.rs) (`label_for`), [`src/backend/df.rs`](../src/backend/df.rs) (`probe_active`), [`src/cli.rs`](../src/cli.rs) (`-map=`)
 - Commits: `79efdbe` (topology, EDAC, SMBIOS), `4214513` (label lookup in backends), `c5ef6fd` (`-map` option)
-- [doc/PHASE0_FINDINGS.md](../doc/PHASE0_FINDINGS.md) ("Channel map")
+- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) ("Channel map")
 - [11 · Zen generation detection](11-zen-generation-detection.md), [13 · Uneven channel traffic](13-uneven-channel-traffic.md)
