@@ -9,7 +9,7 @@
 //!   traffic under contention.
 //! * field counters — `NVML_FI_DEV_PCIE_COUNT_{TX,RX}_BYTES` (ids 197/198): exact but 32-bit,
 //!   wrapping every ~0.15 s at Gen4 x16, so they are polled at a wrap-safe period derived from
-//!   the link capacity (~68 ms at Gen4 x16; ~1–2% of a core per GPU).
+//!   the link capacity (~55 ms at Gen4 x16; ~1–2% of a core per GPU).
 //!
 //! `Auto` (default) samples throughput and switches a GPU to field counters only while its
 //! traffic is genuinely bidirectional. GPUs the IOMMU shows as idle are not polled at all
