@@ -158,6 +158,21 @@ fn run() -> Result<()> {
         )
     };
 
+    let mut io = if args.io {
+        match amd_pcm::io::IoMonitor::new(&amd_pcm::io::IoOptions::default()) {
+            Ok(m) => {
+                let t = m.read()?;
+                Some((m.calc(), m, t))
+            }
+            Err(e) => {
+                eprintln!("amd-pcm-memory: -io disabled: {e:#}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let io_style = amd_pcm::render::term::Style::detect(false, false);
     sampler.push(Instant::now(), be.read()?);
     let mut n = 0u64;
     let mut csv_header_done = false;
@@ -178,6 +193,15 @@ fn run() -> Result<()> {
             continue;
         };
         n += 1;
+        let io_text = match io.as_mut() {
+            Some((calc, mon, prev)) => {
+                let cur = mon.read()?;
+                let snap = calc.compute(prev, &cur);
+                *prev = cur;
+                Some(amd_pcm::render::iio::memory_block(&snap, &io_style))
+            }
+            None => None,
+        };
         emit(
             &snap,
             &args,
@@ -188,6 +212,7 @@ fn run() -> Result<()> {
             &mut csv_out,
             &mut csv_header_done,
             &prom_latest,
+            io_text.as_deref(),
         )?;
         if stop.load(Ordering::SeqCst) || child_done || args.iterations.is_some_and(|i| n >= i) {
             break;
@@ -217,6 +242,7 @@ fn emit(
     csv_out: &mut Option<Box<dyn Write>>,
     csv_header_done: &mut bool,
     prom_latest: &Arc<Mutex<String>>,
+    io_text: Option<&str>,
 ) -> Result<()> {
     if console_on {
         let text = if args.bar {
@@ -230,6 +256,9 @@ fn emit(
             so.execute(terminal::Clear(terminal::ClearType::All))?;
         }
         so.write_all(text.as_bytes())?;
+        if let Some(t) = io_text {
+            so.write_all(t.as_bytes())?;
+        }
         so.flush()?;
     }
     if args.json {

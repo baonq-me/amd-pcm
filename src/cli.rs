@@ -15,6 +15,7 @@ pub struct Args {
     pub label_map: Vec<(usize, String)>,
     pub total_only: bool,
     pub show_util: bool,
+    pub io: bool,
     pub topo: bool,
     pub silent: bool,
     pub cmd: Vec<String>,
@@ -36,6 +37,7 @@ impl Default for Args {
             label_map: vec![],
             total_only: false,
             show_util: true,
+            io: false,
             topo: false,
             silent: false,
             cmd: vec![],
@@ -59,6 +61,7 @@ Usage: amd-pcm-memory [delay] [options] [-- command args...]
   -backend=df|umc|msr force counter backend (default: auto by Zen generation)
   -total              count combined R+W only (fewer counters, no multiplexing)
   -nutil              hide the utilisation row
+  -io                 add CPU↔GPU / CPU↔NIC PCIe totals under the table (see amd-pcm-iio)
   -map=0:A,3:C,...    override channel labels
   -serve=ADDR         Prometheus exporter on ADDR (e.g. 127.0.0.1:9101), no console output
   -silent             no console output (use with -csv=file / -serve)
@@ -98,6 +101,7 @@ pub fn parse<I: IntoIterator<Item = String>>(it: I) -> Result<Args> {
             ("bar", None) => a.bar = true,
             ("total", None) => a.total_only = true,
             ("nutil", None) => a.show_util = false,
+            ("io", None) => a.io = true,
             ("topo", None) => a.topo = true,
             ("silent", None) => a.silent = true,
             ("i", Some(n)) => a.iterations = Some(n.parse()?),
