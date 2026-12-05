@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Fixed window vs plateau: one read run sampled every 0.5 s">
+<title>Fixed window vs plateau: one read run sampled every 0.5 s</title>
+<rect x="0.5" y="0.5" width="759" height="429" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Fixed window vs plateau: one read run sampled every 0.5 s</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">membench r 6 s 4 GiB on 48 threads · tool started 1.5 s before the load · page-faulting 8 GiB happens before the timed loop</text>
+<rect x="24" y="71" width="11" height="11" rx="2.5" fill="#257de0"/><text x="40" y="80" font-size="12.5" fill="#191919">in plateau (≥ 80 % of peak)</text>
+<rect x="260.4" y="71" width="11" height="11" rx="2.5" fill="#f47230"/><text x="276.4" y="80" font-size="12.5" fill="#191919">excluded (start-up, page faults)</text>
+<line x1="78" y1="358.0" x2="736" y2="358.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="362.0" font-size="11.5" fill="#666666" text-anchor="end">0</text>
+<line x1="78" y1="315.0" x2="736" y2="315.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="319.0" font-size="11.5" fill="#666666" text-anchor="end">10</text>
+<line x1="78" y1="272.0" x2="736" y2="272.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="276.0" font-size="11.5" fill="#666666" text-anchor="end">20</text>
+<line x1="78" y1="229.0" x2="736" y2="229.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="233.0" font-size="11.5" fill="#666666" text-anchor="end">30</text>
+<line x1="78" y1="186.0" x2="736" y2="186.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="190.0" font-size="11.5" fill="#666666" text-anchor="end">40</text>
+<line x1="78" y1="143.0" x2="736" y2="143.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="147.0" font-size="11.5" fill="#666666" text-anchor="end">50</text>
+<line x1="78" y1="100.0" x2="736" y2="100.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="104.0" font-size="11.5" fill="#666666" text-anchor="end">60</text>
+<line x1="78" y1="358" x2="736" y2="358" stroke="#b8b8b4" stroke-width="1.2"/>
+<text transform="translate(22,229) rotate(-90)" font-size="12" fill="#666666" text-anchor="middle">System DRAM total (GB/s)</text>
+<rect x="87.5" y="352.2" width="14.0" height="5.8" fill="#f47230" fill-opacity="0"><title>t = 0.5 s: 1 353 MB/s (excluded)</title></rect><path d="M87.5,358.0 L87.5,355.2 Q87.5,352.2 90.5,352.2 L98.5,352.2 Q101.5,352.2 101.5,355.2 L101.5,358.0 Z" fill="#f47230"><title>t = 0.5 s: 1 353 MB/s (excluded)</title></path>
+<rect x="120.3" y="353.9" width="14.0" height="4.1" fill="#f47230" fill-opacity="0"><title>t = 1.0 s: 955 MB/s (excluded)</title></rect><path d="M120.3,358.0 L120.3,356.9 Q120.3,353.9 123.3,353.9 L131.3,353.9 Q134.3,353.9 134.3,356.9 L134.3,358.0 Z" fill="#f47230"><title>t = 1.0 s: 955 MB/s (excluded)</title></path>
+<text x="127.3" y="374" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<rect x="153.2" y="352.9" width="14.0" height="5.1" fill="#f47230" fill-opacity="0"><title>t = 1.5 s: 1 178 MB/s (excluded)</title></rect><path d="M153.2,358.0 L153.2,355.9 Q153.2,352.9 156.2,352.9 L164.2,352.9 Q167.2,352.9 167.2,355.9 L167.2,358.0 Z" fill="#f47230"><title>t = 1.5 s: 1 178 MB/s (excluded)</title></path>
+<rect x="186.1" y="328.5" width="14.0" height="29.5" fill="#f47230" fill-opacity="0"><title>t = 2.0 s: 6 864 MB/s (excluded)</title></rect><path d="M186.1,358.0 L186.1,331.5 Q186.1,328.5 189.1,328.5 L197.1,328.5 Q200.1,328.5 200.1,331.5 L200.1,358.0 Z" fill="#f47230"><title>t = 2.0 s: 6 864 MB/s (excluded)</title></path>
+<text x="193.1" y="374" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<rect x="219.0" y="328.7" width="14.0" height="29.3" fill="#f47230" fill-opacity="0"><title>t = 2.5 s: 6 807 MB/s (excluded)</title></rect><path d="M219.0,358.0 L219.0,331.7 Q219.0,328.7 222.0,328.7 L230.0,328.7 Q233.0,328.7 233.0,331.7 L233.0,358.0 Z" fill="#f47230"><title>t = 2.5 s: 6 807 MB/s (excluded)</title></path>
+<rect x="251.9" y="327.8" width="14.0" height="30.2" fill="#f47230" fill-opacity="0"><title>t = 3.0 s: 7 034 MB/s (excluded)</title></rect><path d="M251.9,358.0 L251.9,330.8 Q251.9,327.8 254.9,327.8 L262.9,327.8 Q265.9,327.8 265.9,330.8 L265.9,358.0 Z" fill="#f47230"><title>t = 3.0 s: 7 034 MB/s (excluded)</title></path>
+<text x="258.9" y="374" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<rect x="284.9" y="317.4" width="14.0" height="40.6" fill="#f47230" fill-opacity="0"><title>t = 3.5 s: 9 431 MB/s (excluded)</title></rect><path d="M284.9,358.0 L284.9,320.4 Q284.9,317.4 287.9,317.4 L295.9,317.4 Q298.9,317.4 298.9,320.4 L298.9,358.0 Z" fill="#f47230"><title>t = 3.5 s: 9 431 MB/s (excluded)</title></path>
+<rect x="317.8" y="321.9" width="14.0" height="36.1" fill="#f47230" fill-opacity="0"><title>t = 4.0 s: 8 404 MB/s (excluded)</title></rect><path d="M317.8,358.0 L317.8,324.9 Q317.8,321.9 320.8,321.9 L328.8,321.9 Q331.8,321.9 331.8,324.9 L331.8,358.0 Z" fill="#f47230"><title>t = 4.0 s: 8 404 MB/s (excluded)</title></path>
+<text x="324.8" y="374" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<rect x="350.6" y="314.0" width="14.0" height="44.0" fill="#f47230" fill-opacity="0"><title>t = 4.5 s: 10 243 MB/s (excluded)</title></rect><path d="M350.6,358.0 L350.6,317.0 Q350.6,314.0 353.6,314.0 L361.6,314.0 Q364.6,314.0 364.6,317.0 L364.6,358.0 Z" fill="#f47230"><title>t = 4.5 s: 10 243 MB/s (excluded)</title></path>
+<rect x="383.6" y="163.5" width="14.0" height="194.5" fill="#257de0" fill-opacity="0"><title>t = 5.0 s: 45 222 MB/s (plateau)</title></rect><path d="M383.6,358.0 L383.6,166.5 Q383.6,163.5 386.6,163.5 L394.6,163.5 Q397.6,163.5 397.6,166.5 L397.6,358.0 Z" fill="#257de0"><title>t = 5.0 s: 45 222 MB/s (plateau)</title></path>
+<text x="390.6" y="374" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<rect x="416.4" y="141.3" width="14.0" height="216.7" fill="#257de0" fill-opacity="0"><title>t = 5.5 s: 50 388 MB/s (plateau)</title></rect><path d="M416.4,358.0 L416.4,144.3 Q416.4,141.3 419.4,141.3 L427.4,141.3 Q430.4,141.3 430.4,144.3 L430.4,358.0 Z" fill="#257de0"><title>t = 5.5 s: 50 388 MB/s (plateau)</title></path>
+<rect x="449.3" y="139.6" width="14.0" height="218.4" fill="#257de0" fill-opacity="0"><title>t = 6.0 s: 50 801 MB/s (plateau)</title></rect><path d="M449.3,358.0 L449.3,142.6 Q449.3,139.6 452.3,139.6 L460.3,139.6 Q463.3,139.6 463.3,142.6 L463.3,358.0 Z" fill="#257de0"><title>t = 6.0 s: 50 801 MB/s (plateau)</title></path>
+<text x="456.3" y="374" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<rect x="482.2" y="140.2" width="14.0" height="217.8" fill="#257de0" fill-opacity="0"><title>t = 6.5 s: 50 658 MB/s (plateau)</title></rect><path d="M482.2,358.0 L482.2,143.2 Q482.2,140.2 485.2,140.2 L493.2,140.2 Q496.2,140.2 496.2,143.2 L496.2,358.0 Z" fill="#257de0"><title>t = 6.5 s: 50 658 MB/s (plateau)</title></path>
+<rect x="515.1" y="146.3" width="14.0" height="211.7" fill="#257de0" fill-opacity="0"><title>t = 7.0 s: 49 226 MB/s (plateau)</title></rect><path d="M515.1,358.0 L515.1,149.3 Q515.1,146.3 518.1,146.3 L526.1,146.3 Q529.1,146.3 529.1,149.3 L529.1,358.0 Z" fill="#257de0"><title>t = 7.0 s: 49 226 MB/s (plateau)</title></path>
+<text x="522.1" y="374" font-size="11" fill="#666666" text-anchor="middle">7</text>
+<rect x="548.0" y="146.0" width="14.0" height="212.0" fill="#257de0" fill-opacity="0"><title>t = 7.5 s: 49 293 MB/s (plateau)</title></rect><path d="M548.0,358.0 L548.0,149.0 Q548.0,146.0 551.0,146.0 L559.0,146.0 Q562.0,146.0 562.0,149.0 L562.0,358.0 Z" fill="#257de0"><title>t = 7.5 s: 49 293 MB/s (plateau)</title></path>
+<rect x="581.0" y="148.4" width="14.0" height="209.6" fill="#257de0" fill-opacity="0"><title>t = 8.0 s: 48 733 MB/s (plateau)</title></rect><path d="M581.0,358.0 L581.0,151.4 Q581.0,148.4 584.0,148.4 L592.0,148.4 Q595.0,148.4 595.0,151.4 L595.0,358.0 Z" fill="#257de0"><title>t = 8.0 s: 48 733 MB/s (plateau)</title></path>
+<text x="588.0" y="374" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<rect x="613.9" y="145.0" width="14.0" height="213.0" fill="#257de0" fill-opacity="0"><title>t = 8.5 s: 49 533 MB/s (plateau)</title></rect><path d="M613.9,358.0 L613.9,148.0 Q613.9,145.0 616.9,145.0 L624.9,145.0 Q627.9,145.0 627.9,148.0 L627.9,358.0 Z" fill="#257de0"><title>t = 8.5 s: 49 533 MB/s (plateau)</title></path>
+<rect x="646.8" y="141.5" width="14.0" height="216.5" fill="#257de0" fill-opacity="0"><title>t = 9.0 s: 50 344 MB/s (plateau)</title></rect><path d="M646.8,358.0 L646.8,144.5 Q646.8,141.5 649.8,141.5 L657.8,141.5 Q660.8,141.5 660.8,144.5 L660.8,358.0 Z" fill="#257de0"><title>t = 9.0 s: 50 344 MB/s (plateau)</title></path>
+<text x="653.8" y="374" font-size="11" fill="#666666" text-anchor="middle">9</text>
+<rect x="679.6" y="148.6" width="14.0" height="209.4" fill="#257de0" fill-opacity="0"><title>t = 9.5 s: 48 697 MB/s (plateau)</title></rect><path d="M679.6,358.0 L679.6,151.6 Q679.6,148.6 682.6,148.6 L690.6,148.6 Q693.6,148.6 693.6,151.6 L693.6,358.0 Z" fill="#257de0"><title>t = 9.5 s: 48 697 MB/s (plateau)</title></path>
+<rect x="712.5" y="132.9" width="14.0" height="225.1" fill="#257de0" fill-opacity="0"><title>t = 10.0 s: 52 359 MB/s (plateau)</title></rect><path d="M712.5,358.0 L712.5,135.9 Q712.5,132.9 715.5,132.9 L723.5,132.9 Q726.5,132.9 726.5,135.9 L726.5,358.0 Z" fill="#257de0"><title>t = 10.0 s: 52 359 MB/s (plateau)</title></path>
+<text x="719.5" y="374" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line x1="78" y1="148.8" x2="736" y2="148.8" stroke="#191919" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="84" y="142.8" font-size="11" fill="#191919">benchmark self-report 48 650 MB/s</text>
+<line x1="78" y1="177.9" x2="736" y2="177.9" stroke="#666666" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="84" y="191.9" font-size="11" fill="#666666">80 % of peak = 41 887 MB/s</text>
+<text x="209.6" y="297.8" font-size="11" fill="#191919" text-anchor="middle">all 20 samples: 29 876 MB/s (−38.6 %)</text>
+<text x="555.0" y="108" font-size="11" fill="#191919" text-anchor="middle">plateau, 11 samples: 49 569 MB/s (+1.9 %)</text>
+<text x="407" y="410" font-size="12" fill="#666666" text-anchor="middle">Time since the tool started (s)</text>
+</svg>

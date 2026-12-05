@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="What the writer does when head closes the pipe">
+<title>What the writer does when head closes the pipe</title>
+<rect x="0.5" y="0.5" width="879" height="299" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">What the writer does when head closes the pipe</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">Exit status of the left-hand command (bash PIPESTATUS[0]) · 141 = 128 + 13 (killed by SIGPIPE) · 101 = Rust panic</text>
+<text x="24" y="90" font-size="12" font-weight="600" fill="#666666">command</text>
+<text x="400" y="90" font-size="12" font-weight="600" fill="#666666">SIGPIPE</text>
+<text x="520" y="90" font-size="12" font-weight="600" fill="#666666">stderr</text>
+<text x="740" y="90" font-size="12" font-weight="600" fill="#666666">exit</text>
+<line x1="24" y1="100" x2="856" y2="100" stroke="#e3e3e0"/>
+
+<g><title>Rust default: SIGPIPE ignored, println! panics on EPIPE, exit 101</title>
+<text x="24" y="130" font-size="13" fill="#191919" font-family="ui-monospace, Menlo, Consolas, monospace">plain Rust loop | head -2</text>
+<text x="400" y="130" font-size="13" fill="#191919">ignored</text>
+<text x="520" y="130" font-size="12.5" fill="#191919">panicked … Broken pipe</text>
+<rect x="740" y="113" width="116" height="26" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="752" y="131" font-size="13" fill="#d03b3b">101 · panic</text></g>
+<line x1="24" y1="152" x2="856" y2="152" stroke="#e3e3e0"/>
+
+<g><title>amd-pcm-iio with SIG_DFL: killed quietly by SIGPIPE on the next write, exit 141</title>
+<text x="24" y="182" font-size="13" fill="#191919" font-family="ui-monospace, Menlo, Consolas, monospace">amd-pcm-iio -i=3 | head -2</text>
+<text x="400" y="182" font-size="13" fill="#191919">default</text>
+<text x="520" y="182" font-size="12.5" fill="#191919">(nothing)</text>
+<rect x="740" y="165" width="116" height="26" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="752" y="183" font-size="13" fill="#0a7f08">141 · quiet</text></g>
+<line x1="24" y1="204" x2="856" y2="204" stroke="#e3e3e0"/>
+
+<g><title>amd-pcm-iio -topo finishes writing before head exits, exit 0</title>
+<text x="24" y="234" font-size="13" fill="#191919" font-family="ui-monospace, Menlo, Consolas, monospace">amd-pcm-iio -topo | head -2</text>
+<text x="400" y="234" font-size="13" fill="#191919">default</text>
+<text x="520" y="234" font-size="12.5" fill="#191919">(nothing)</text>
+<rect x="740" y="217" width="116" height="26" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="752" y="235" font-size="13" fill="#0a7f08">0 · quiet</text></g>
+<line x1="24" y1="256" x2="856" y2="256" stroke="#e3e3e0"/>
+<text x="24" y="282" font-size="12" fill="#666666">Reference: coreutils `yes | head -1` also exits 141. That is how a Unix filter is expected to stop.</text>
+</svg>

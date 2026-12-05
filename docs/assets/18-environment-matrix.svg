@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 312" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="What each test environment exposes to amd-pcm">
+<title>What each test environment exposes to amd-pcm</title>
+<rect x="0.5" y="0.5" width="1015" height="311" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">What each test environment exposes to amd-pcm</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">Dev host checked on 2026-12-05 · Vast.ai instances rented on 2026-11-26 (doc/PLATFORM_TESTS.md)</text>
+<rect x="24" y="66" width="12" height="12" rx="3" fill="#effaef" stroke="#0ca30a"/><text x="41" y="76" font-size="12" fill="#191919">available</text>
+<rect x="122.4" y="66" width="12" height="12" rx="3" fill="#fdf0f0" stroke="#d03b3b"/><text x="139.4" y="76" font-size="12" fill="#191919">blocked / absent</text>
+<rect x="267.0" y="66" width="12" height="12" rx="3" fill="#f4f4f2" stroke="#b5b5b0"/><text x="284.0" y="76" font-size="12" fill="#191919">not tested</text>
+<text x="316.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">core PMU</text>
+<text x="420.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">amd_df / amd_umc</text>
+<text x="524.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">amd_l3</text>
+<text x="628.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">RAPL power</text>
+<text x="732.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">MSR</text>
+<text x="836.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">IOMMU PMU</text>
+<text x="940.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">SSH access</text>
+<line x1="24" y1="114" x2="992" y2="114" stroke="#e3e3e0"/>
+<text x="24" y="134" font-size="12.5" fill="#191919">Dev host, bare metal</text><text x="24" y="149" font-size="11" fill="#666666">Threadripper PRO 5965WX, Zen 3</text>
+<g><title>Dev host, bare metal / core PMU: yes</title><rect x="268" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="316.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Dev host, bare metal / amd_df / amd_umc: amd_df</title><rect x="372" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="420.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">amd_df</text></g>
+<g><title>Dev host, bare metal / amd_l3: yes</title><rect x="476" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="524.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Dev host, bare metal / RAPL power: yes</title><rect x="580" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="628.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Dev host, bare metal / MSR: root</title><rect x="684" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="732.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">root</text></g>
+<g><title>Dev host, bare metal / IOMMU PMU: 4 units</title><rect x="788" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="836.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">4 units</text></g>
+<g><title>Dev host, bare metal / SSH access: local</title><rect x="892" y="120" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="940.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">local</text></g>
+<line x1="24" y1="158" x2="992" y2="158" stroke="#e3e3e0"/>
+<text x="24" y="178" font-size="12.5" fill="#191919">Vast Docker container</text><text x="24" y="193" font-size="11" fill="#666666">EPYC 7452 / Ryzen 7600 / 9950X</text>
+<g><title>Vast Docker container / core PMU: PMU visible, perf_event_paranoid=4 and no CAP_PERFMON</title><rect x="268" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="316.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">blocked</text></g>
+<g><title>Vast Docker container / amd_df / amd_umc: host kernel has not loaded amd_uncore</title><rect x="372" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="420.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">absent</text></g>
+<g><title>Vast Docker container / amd_l3: host kernel has not loaded amd_uncore</title><rect x="476" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="524.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">absent</text></g>
+<g><title>Vast Docker container / RAPL power: power PMU visible but not openable</title><rect x="580" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="628.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">blocked</text></g>
+<g><title>Vast Docker container / MSR: /dev/cpu/*/msr absent</title><rect x="684" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="732.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">absent</text></g>
+<g><title>Vast Docker container / IOMMU PMU: no amd_iommu PMU in the container's PMU list</title><rect x="788" y="164" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="836.0" y="184" font-size="12" fill="#d03b3b" text-anchor="middle">absent</text></g>
+<g><title>Vast Docker container / SSH access: yes</title><rect x="892" y="164" width="96" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="940.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<line x1="24" y1="202" x2="992" y2="202" stroke="#e3e3e0"/>
+<text x="24" y="222" font-size="12.5" fill="#191919">Vast KVM VM</text><text x="24" y="237" font-size="11" fill="#666666">EPYC 7K62 / Ryzen 7950X / 9950X</text>
+<g><title>Vast KVM VM / core PMU: KVM virtualises the core PMU; not reached</title><rect x="268" y="208" width="96" height="32" rx="6" fill="#f4f4f2" stroke="#b5b5b0"/><text x="316.0" y="228" font-size="12" fill="#666666" text-anchor="middle">untested</text></g>
+<g><title>Vast KVM VM / amd_df / amd_umc: KVM does not pass uncore PMUs through</title><rect x="372" y="208" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="420.0" y="228" font-size="12" fill="#d03b3b" text-anchor="middle">not exposed</text></g>
+<g><title>Vast KVM VM / amd_l3: KVM does not pass uncore PMUs through</title><rect x="476" y="208" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="524.0" y="228" font-size="12" fill="#d03b3b" text-anchor="middle">not exposed</text></g>
+<g><title>Vast KVM VM / RAPL power: untested</title><rect x="580" y="208" width="96" height="32" rx="6" fill="#f4f4f2" stroke="#b5b5b0"/><text x="628.0" y="228" font-size="12" fill="#666666" text-anchor="middle">untested</text></g>
+<g><title>Vast KVM VM / MSR: untested</title><rect x="684" y="208" width="96" height="32" rx="6" fill="#f4f4f2" stroke="#b5b5b0"/><text x="732.0" y="228" font-size="12" fill="#666666" text-anchor="middle">untested</text></g>
+<g><title>Vast KVM VM / IOMMU PMU: untested</title><rect x="788" y="208" width="96" height="32" rx="6" fill="#f4f4f2" stroke="#b5b5b0"/><text x="836.0" y="228" font-size="12" fill="#666666" text-anchor="middle">untested</text></g>
+<g><title>Vast KVM VM / SSH access: team API key: team_ssh_keys_not_supported</title><rect x="892" y="208" width="96" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="940.0" y="228" font-size="12" fill="#d03b3b" text-anchor="middle">refused</text></g>
+<line x1="24" y1="246" x2="992" y2="246" stroke="#e3e3e0"/>
+<text x="24" y="266" font-size="11.5" fill="#666666">Containers: PMUs listed per host in doc/PLATFORM_TESTS.md. VMs: 6 rented (2 replaced after hung boots), SSH refused on all;</text>
+<text x="24" y="283" font-size="11.5" fill="#666666">uncore cells follow from how KVM virtualises PMUs and were not observed. All instances destroyed, total cost about $0.24.</text>
+</svg>

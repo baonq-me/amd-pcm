@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Zen 3 DF umask sweep: which bits count reads and which count writes">
+<title>Zen 3 DF umask sweep: which bits count reads and which count writes</title>
+<rect x="0.5" y="0.5" width="759" height="419" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Zen 3 DF umask sweep: which bits count reads and which count writes</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">One channel (event 0x07|ch&lt;&lt;6), 1 s per umask, three calibration loads · 0x18 = 0x08 + 0x10</text>
+<rect x="24" y="71" width="11" height="11" rx="2.5" fill="#257de0"/><text x="40" y="80" font-size="12.5" fill="#191919">umask 0x20 (reads)</text>
+<rect x="195.6" y="71" width="11" height="11" rx="2.5" fill="#f47230"/><text x="211.6" y="80" font-size="12.5" fill="#191919">umask 0x18 (writes)</text>
+<line x1="78" y1="348.0" x2="736" y2="348.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="352.0" font-size="11.5" fill="#666666" text-anchor="end">0</text>
+<line x1="78" y1="298.4" x2="736" y2="298.4" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="302.4" font-size="11.5" fill="#666666" text-anchor="end">4</text>
+<line x1="78" y1="248.8" x2="736" y2="248.8" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="252.8" font-size="11.5" fill="#666666" text-anchor="end">8</text>
+<line x1="78" y1="199.2" x2="736" y2="199.2" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="203.2" font-size="11.5" fill="#666666" text-anchor="end">12</text>
+<line x1="78" y1="149.6" x2="736" y2="149.6" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="153.6" font-size="11.5" fill="#666666" text-anchor="end">16</text>
+<line x1="78" y1="100.0" x2="736" y2="100.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="104.0" font-size="11.5" fill="#666666" text-anchor="end">20</text>
+<line x1="78" y1="348" x2="736" y2="348" stroke="#b8b8b4" stroke-width="1.2"/>
+<text transform="translate(22,224) rotate(-90)" font-size="12" fill="#666666" text-anchor="middle">DF channel traffic (GB/s)</text>
+<rect x="150.7" y="141.8" width="34.0" height="206.2" fill="#257de0" fill-opacity="0"><title>read-only load · umask 0x20 (reads): 16 628</title></rect><path d="M150.7,348.0 L150.7,144.8 Q150.7,141.8 153.7,141.8 L181.7,141.8 Q184.7,141.8 184.7,144.8 L184.7,348.0 Z" fill="#257de0"><title>read-only load · umask 0x20 (reads): 16 628</title></path>
+<text x="167.7" y="136.8" font-size="10.5" fill="#191919" text-anchor="middle">16 628</text>
+<rect x="190.7" y="346.4" width="34.0" height="1.6" fill="#f47230" fill-opacity="0"><title>read-only load · umask 0x18 (writes): 131</title></rect><path d="M190.7,348.0 L190.7,348.0 Q190.7,346.4 192.3,346.4 L223.0,346.4 Q224.7,346.4 224.7,348.0 L224.7,348.0 Z" fill="#f47230"><title>read-only load · umask 0x18 (writes): 131</title></path>
+<text x="207.7" y="341.4" font-size="10.5" fill="#191919" text-anchor="middle">131</text>
+<text x="187.7" y="366" font-size="12" fill="#191919" text-anchor="middle">read-only load</text>
+<rect x="370.0" y="346.5" width="34.0" height="1.5" fill="#257de0" fill-opacity="0"><title>NT-write load · umask 0x20 (reads): 118</title></rect><path d="M370.0,348.0 L370.0,348.0 Q370.0,346.5 371.5,346.5 L402.5,346.5 Q404.0,346.5 404.0,348.0 L404.0,348.0 Z" fill="#257de0"><title>NT-write load · umask 0x20 (reads): 118</title></path>
+<text x="387.0" y="341.5" font-size="10.5" fill="#191919" text-anchor="middle">118</text>
+<rect x="410.0" y="149.5" width="34.0" height="198.5" fill="#f47230" fill-opacity="0"><title>NT-write load · umask 0x18 (writes): 16 008</title></rect><path d="M410.0,348.0 L410.0,152.5 Q410.0,149.5 413.0,149.5 L441.0,149.5 Q444.0,149.5 444.0,152.5 L444.0,348.0 Z" fill="#f47230"><title>NT-write load · umask 0x18 (writes): 16 008</title></path>
+<text x="427.0" y="144.5" font-size="10.5" fill="#191919" text-anchor="middle">16 008</text>
+<text x="407.0" y="366" font-size="12" fill="#191919" text-anchor="middle">NT-write load</text>
+<rect x="589.3" y="220.2" width="34.0" height="127.8" fill="#257de0" fill-opacity="0"><title>copy load · umask 0x20 (reads): 10 306</title></rect><path d="M589.3,348.0 L589.3,223.2 Q589.3,220.2 592.3,220.2 L620.3,220.2 Q623.3,220.2 623.3,223.2 L623.3,348.0 Z" fill="#257de0"><title>copy load · umask 0x20 (reads): 10 306</title></path>
+<text x="606.3" y="215.2" font-size="10.5" fill="#191919" text-anchor="middle">10 306</text>
+<rect x="629.3" y="264.5" width="34.0" height="83.5" fill="#f47230" fill-opacity="0"><title>copy load · umask 0x18 (writes): 6 733</title></rect><path d="M629.3,348.0 L629.3,267.5 Q629.3,264.5 632.3,264.5 L660.3,264.5 Q663.3,264.5 663.3,267.5 L663.3,348.0 Z" fill="#f47230"><title>copy load · umask 0x18 (writes): 6 733</title></path>
+<text x="646.3" y="259.5" font-size="10.5" fill="#191919" text-anchor="middle">6 733</text>
+<text x="626.3" y="366" font-size="12" fill="#191919" text-anchor="middle">copy load</text>
+<text x="407" y="406" font-size="12" fill="#666666" text-anchor="middle">Calibration load (examples/membench) · bar labels in MB/s</text>
+<text x="187.7" y="118" font-size="11" fill="#666666" text-anchor="middle">0x38 = 16 758</text>
+<text x="407.0" y="118" font-size="11" fill="#666666" text-anchor="middle">0x38 = 16 125</text>
+<text x="626.3" y="118" font-size="11" fill="#666666" text-anchor="middle">0x38 = 17 039</text>
+</svg>

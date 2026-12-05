@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Release binary size, dynamic glibc versus static-pie glibc">
+<title>Release binary size, dynamic glibc versus static-pie glibc</title>
+<rect x="0.5" y="0.5" width="759" height="399" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Release binary size: dynamic vs static-pie (MB)</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">rustc 1.93.1, lto = true, codegen-units = 1, strip = true · same commit, built on the dev host</text>
+<rect x="24" y="71" width="11" height="11" rx="2.5" fill="#257de0"/><text x="40" y="80" font-size="12.5" fill="#191919">dynamic (cargo build --release)</text>
+<rect x="250" y="71" width="11" height="11" rx="2.5" fill="#f47230"/><text x="266" y="80" font-size="12.5" fill="#191919">static-pie (+crt-static, x86_64-unknown-linux-gnu)</text>
+<!-- y: 0 at 350, 4 MB at 110 -> 60 px per MB -->
+<line x1="70" y1="350" x2="736" y2="350" stroke="#e3e3e0"/><text x="62" y="354" font-size="11.5" fill="#666666" text-anchor="end">0</text>
+<line x1="70" y1="290" x2="736" y2="290" stroke="#e3e3e0"/><text x="62" y="294" font-size="11.5" fill="#666666" text-anchor="end">1</text>
+<line x1="70" y1="230" x2="736" y2="230" stroke="#e3e3e0"/><text x="62" y="234" font-size="11.5" fill="#666666" text-anchor="end">2</text>
+<line x1="70" y1="170" x2="736" y2="170" stroke="#e3e3e0"/><text x="62" y="174" font-size="11.5" fill="#666666" text-anchor="end">3</text>
+<line x1="70" y1="110" x2="736" y2="110" stroke="#e3e3e0"/><text x="62" y="114" font-size="11.5" fill="#666666" text-anchor="end">4</text>
+<!-- amd-pcm-iio: 0.959344 / 1.996328 MB(10^6) -->
+<g><title>amd-pcm-iio dynamic: 959,344 bytes</title><rect x="118" y="292.4" width="70" height="57.6" rx="3" fill="#257de0"/><text x="153" y="286" font-size="12" fill="#191919" text-anchor="middle">0.96</text></g>
+<g><title>amd-pcm-iio static-pie: 1,996,328 bytes</title><rect x="192" y="230.2" width="70" height="119.8" rx="3" fill="#f47230"/><text x="227" y="224" font-size="12" fill="#191919" text-anchor="middle">2.00</text></g>
+<text x="190" y="372" font-size="12.5" fill="#191919" text-anchor="middle">amd-pcm-iio</text>
+<!-- amd-pcm-memory: 2.261928 / 3.438216 -->
+<g><title>amd-pcm-memory dynamic: 2,261,928 bytes</title><rect x="336" y="214.3" width="70" height="135.7" rx="3" fill="#257de0"/><text x="371" y="208" font-size="12" fill="#191919" text-anchor="middle">2.26</text></g>
+<g><title>amd-pcm-memory static-pie: 3,438,216 bytes</title><rect x="410" y="143.7" width="70" height="206.3" rx="3" fill="#f47230"/><text x="445" y="137" font-size="12" fill="#191919" text-anchor="middle">3.44</text></g>
+<text x="408" y="372" font-size="12.5" fill="#191919" text-anchor="middle">amd-pcm-memory</text>
+<!-- sensor-server: 2.315176 / 3.487368 -->
+<g><title>amd-pcm-sensor-server dynamic: 2,315,176 bytes</title><rect x="554" y="211.1" width="70" height="138.9" rx="3" fill="#257de0"/><text x="589" y="205" font-size="12" fill="#191919" text-anchor="middle">2.32</text></g>
+<g><title>amd-pcm-sensor-server static-pie: 3,487,368 bytes</title><rect x="628" y="140.8" width="70" height="209.2" rx="3" fill="#f47230"/><text x="663" y="134" font-size="12" fill="#191919" text-anchor="middle">3.49</text></g>
+<text x="626" y="372" font-size="12.5" fill="#191919" text-anchor="middle">amd-pcm-sensor-server</text>
+<text x="24" y="392" font-size="11.5" fill="#666666">1 MB = 10^6 bytes. The static build adds about 1.0–1.2 MB of glibc to each binary.</text>
+</svg>

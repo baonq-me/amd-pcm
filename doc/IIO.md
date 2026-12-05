@@ -70,7 +70,7 @@ NVML has two PCIe sources, and amd-pcm uses whichever gives a reliable *share* f
 * **Field counters** (`NVML_FI_DEV_PCIE_COUNT_{TX,RX}_BYTES`). Exact cumulative bytes, but only
   32 bits wide, so they wrap every ~0.15 s at Gen4 x16. A background thread unwraps them, polling
   fast enough that the busier direction cannot pass one wrap even at 2.5× its last observed rate
-  (floor 4 GB/s), and never slower than 500 ms or faster than the link-capacity bound (~68 ms at
+  (floor 4 GB/s), and never slower than 500 ms or faster than the link-capacity bound (~55 ms at
   Gen4 x16).
 
 `auto` (default) samples throughput at 2 Hz and switches a GPU to field counters while its traffic

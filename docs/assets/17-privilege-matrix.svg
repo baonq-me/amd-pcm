@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 620" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="What each privilege level unlocks">
+<title>What each privilege level unlocks</title>
+<rect x="0.5" y="0.5" width="1007" height="619" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">What each privilege level unlocks</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">Zen 3 dev host, kernel 7.0, perf_event_paranoid = 4 · rows marked * were run on this host for this document</text>
+<rect x="24" y="66" width="12" height="12" rx="3" fill="#effaef" stroke="#0ca30a"/><text x="41" y="76" font-size="12" fill="#191919">works</text>
+<rect x="96.0" y="66" width="12" height="12" rx="3" fill="#fdf0f0" stroke="#d03b3b"/><text x="113.0" y="76" font-size="12" fill="#191919">blocked</text>
+<text x="354.0" y="96" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">no privilege</text>
+<text x="354.0" y="109" font-size="11" fill="#666666" text-anchor="middle">paranoid 4</text>
+<text x="494.0" y="96" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">CAP_PERFMON</text>
+<text x="494.0" y="109" font-size="11" fill="#666666" text-anchor="middle">or paranoid ≤ 0</text>
+<text x="634.0" y="96" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">+ DAC_READ_SEARCH</text>
+<text x="634.0" y="109" font-size="11" fill="#666666" text-anchor="middle">recommended setcap</text>
+<text x="774.0" y="104" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">root</text>
+<text x="914.0" y="96" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">setcap'd binary</text>
+<text x="914.0" y="109" font-size="11" fill="#666666" text-anchor="middle">on a nosuid mount</text>
+<line x1="24" y1="114" x2="984" y2="114" stroke="#e3e3e0"/>
+<text x="24" y="134" font-size="12.5" fill="#191919">-topo, PCIe discovery *</text><text x="24" y="149" font-size="11" fill="#666666">sysfs</text>
+<g><title>-topo, PCIe discovery * / no privilege: yes</title><rect x="288" y="120" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="354.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>-topo, PCIe discovery * / CAP_PERFMON: yes</title><rect x="428" y="120" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>-topo, PCIe discovery * / + DAC_READ_SEARCH: yes</title><rect x="568" y="120" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>-topo, PCIe discovery * / root: yes</title><rect x="708" y="120" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>-topo, PCIe discovery * / setcap'd binary: yes</title><rect x="848" y="120" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="914.0" y="140" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<line x1="24" y1="158" x2="984" y2="158" stroke="#e3e3e0"/>
+<text x="24" y="178" font-size="12.5" fill="#191919">GPU direction via NVML *</text><text x="24" y="193" font-size="11" fill="#666666">dlopen libnvidia-ml.so.1</text>
+<g><title>GPU direction via NVML * / no privilege: yes</title><rect x="288" y="164" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="354.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>GPU direction via NVML * / CAP_PERFMON: yes</title><rect x="428" y="164" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>GPU direction via NVML * / + DAC_READ_SEARCH: yes</title><rect x="568" y="164" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>GPU direction via NVML * / root: yes</title><rect x="708" y="164" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>GPU direction via NVML * / setcap'd binary: yes</title><rect x="848" y="164" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="914.0" y="184" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<line x1="24" y1="202" x2="984" y2="202" stroke="#e3e3e0"/>
+<text x="24" y="222" font-size="12.5" fill="#191919">NIC bytes via netdev *</text><text x="24" y="237" font-size="11" fill="#666666">/sys/class/net statistics</text>
+<g><title>NIC bytes via netdev * / no privilege: yes</title><rect x="288" y="208" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="354.0" y="228" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>NIC bytes via netdev * / CAP_PERFMON: yes</title><rect x="428" y="208" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="228" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>NIC bytes via netdev * / + DAC_READ_SEARCH: yes</title><rect x="568" y="208" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="228" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>NIC bytes via netdev * / root: yes</title><rect x="708" y="208" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="228" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>NIC bytes via netdev * / setcap'd binary: yes</title><rect x="848" y="208" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="914.0" y="228" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<line x1="24" y1="246" x2="984" y2="246" stroke="#e3e3e0"/>
+<text x="24" y="266" font-size="12.5" fill="#191919">DIMM speed, channel letters *</text><text x="24" y="281" font-size="11" fill="#666666">/sys/firmware/dmi/tables/DMI (0400 root)</text>
+<g><title>DIMM speed, channel letters * / no privilege: topology prints Memory: None</title><rect x="288" y="252" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="272" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>DIMM speed, channel letters * / CAP_PERFMON: no</title><rect x="428" y="252" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="494.0" y="272" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>DIMM speed, channel letters * / + DAC_READ_SEARCH: yes</title><rect x="568" y="252" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="272" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>DIMM speed, channel letters * / root: yes</title><rect x="708" y="252" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="272" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>DIMM speed, channel letters * / setcap'd binary: capabilities ignored</title><rect x="848" y="252" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="272" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="290" x2="984" y2="290" stroke="#e3e3e0"/>
+<text x="24" y="310" font-size="12.5" fill="#191919">Memory bandwidth *</text><text x="24" y="325" font-size="11" fill="#666666">amd_df / amd_umc PMU</text>
+<g><title>Memory bandwidth * / no privilege: perf_event_open: Permission denied</title><rect x="288" y="296" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="316" font-size="12" fill="#d03b3b" text-anchor="middle">EACCES</text></g>
+<g><title>Memory bandwidth * / CAP_PERFMON: yes</title><rect x="428" y="296" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="316" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Memory bandwidth * / + DAC_READ_SEARCH: yes</title><rect x="568" y="296" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="316" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Memory bandwidth * / root: yes</title><rect x="708" y="296" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="316" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Memory bandwidth * / setcap'd binary: verified: same error as no privilege</title><rect x="848" y="296" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="316" font-size="12" fill="#d03b3b" text-anchor="middle">EACCES</text></g>
+<line x1="24" y1="334" x2="984" y2="334" stroke="#e3e3e0"/>
+<text x="24" y="354" font-size="12.5" fill="#191919">IPC, effective GHz</text><text x="24" y="369" font-size="11" fill="#666666">core PMU, system-wide per CPU</text>
+<g><title>IPC, effective GHz / no privilege: no</title><rect x="288" y="340" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="360" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>IPC, effective GHz / CAP_PERFMON: yes</title><rect x="428" y="340" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="360" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>IPC, effective GHz / + DAC_READ_SEARCH: yes</title><rect x="568" y="340" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="360" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>IPC, effective GHz / root: yes</title><rect x="708" y="340" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="360" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>IPC, effective GHz / setcap'd binary: no</title><rect x="848" y="340" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="360" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="378" x2="984" y2="378" stroke="#e3e3e0"/>
+<text x="24" y="398" font-size="12.5" fill="#191919">L3 hit ratio</text><text x="24" y="413" font-size="11" fill="#666666">amd_l3 PMU</text>
+<g><title>L3 hit ratio / no privilege: no</title><rect x="288" y="384" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="404" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>L3 hit ratio / CAP_PERFMON: yes</title><rect x="428" y="384" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="404" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>L3 hit ratio / + DAC_READ_SEARCH: yes</title><rect x="568" y="384" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="404" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>L3 hit ratio / root: yes</title><rect x="708" y="384" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="404" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>L3 hit ratio / setcap'd binary: no</title><rect x="848" y="384" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="404" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="422" x2="984" y2="422" stroke="#e3e3e0"/>
+<text x="24" y="442" font-size="12.5" fill="#191919">Package / core power</text><text x="24" y="457" font-size="11" fill="#666666">RAPL power PMU</text>
+<g><title>Package / core power / no privilege: no</title><rect x="288" y="428" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="448" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>Package / core power / CAP_PERFMON: yes</title><rect x="428" y="428" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="448" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Package / core power / + DAC_READ_SEARCH: yes</title><rect x="568" y="428" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="448" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Package / core power / root: yes</title><rect x="708" y="428" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="448" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Package / core power / setcap'd binary: no</title><rect x="848" y="428" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="448" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="466" x2="984" y2="466" stroke="#e3e3e0"/>
+<text x="24" y="486" font-size="12.5" fill="#191919">Per-device PCIe DMA *</text><text x="24" y="501" font-size="11" fill="#666666">amd_iommu_N PMU, system-wide only</text>
+<g><title>Per-device PCIe DMA * / no privilege: amd-pcm-iio warns and falls back to NVML+netdev</title><rect x="288" y="472" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="492" font-size="12" fill="#d03b3b" text-anchor="middle">EACCES</text></g>
+<g><title>Per-device PCIe DMA * / CAP_PERFMON: yes</title><rect x="428" y="472" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="494.0" y="492" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Per-device PCIe DMA * / + DAC_READ_SEARCH: yes</title><rect x="568" y="472" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="634.0" y="492" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Per-device PCIe DMA * / root: yes</title><rect x="708" y="472" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="492" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>Per-device PCIe DMA * / setcap'd binary: no</title><rect x="848" y="472" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="492" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="510" x2="984" y2="510" stroke="#e3e3e0"/>
+<text x="24" y="530" font-size="12.5" fill="#191919">MSR backend</text><text x="24" y="545" font-size="11" fill="#666666">/dev/cpu/*/msr</text>
+<g><title>MSR backend / no privilege: no</title><rect x="288" y="516" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="354.0" y="536" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>MSR backend / CAP_PERFMON: no</title><rect x="428" y="516" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="494.0" y="536" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>MSR backend / + DAC_READ_SEARCH: no</title><rect x="568" y="516" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="634.0" y="536" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<g><title>MSR backend / root: yes</title><rect x="708" y="516" width="132" height="32" rx="6" fill="#effaef" stroke="#0ca30a"/><text x="774.0" y="536" font-size="12" fill="#0a7f08" text-anchor="middle">yes</text></g>
+<g><title>MSR backend / setcap'd binary: no</title><rect x="848" y="516" width="132" height="32" rx="6" fill="#fdf0f0" stroke="#d03b3b"/><text x="914.0" y="536" font-size="12" fill="#d03b3b" text-anchor="middle">no</text></g>
+<line x1="24" y1="554" x2="984" y2="554" stroke="#e3e3e0"/>
+<text x="24" y="574" font-size="11.5" fill="#666666">The MSR backend opens /dev/cpu/*/msr, which needs real root (CAP_SYS_RAWIO plus file access). File capabilities are</text>
+<text x="24" y="591" font-size="11.5" fill="#666666">ignored when the binary lives on a filesystem mounted nosuid, for example /tmp on the dev host.</text>
+</svg>

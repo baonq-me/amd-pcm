@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Accuracy after plateau detection (Phase 0 validation)">
+<title>Accuracy after plateau detection (Phase 0 validation)</title>
+<rect x="0.5" y="0.5" width="759" height="419" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Accuracy after plateau detection (Phase 0 validation)</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">Threadripper PRO 5965WX, all 4 channels, 1 s samples, 8 events multiplexed on 4 counters</text>
+<rect x="24" y="71" width="11" height="11" rx="2.5" fill="#257de0"/><text x="40" y="80" font-size="12.5" fill="#191919">benchmark self-report</text>
+<rect x="217.20000000000002" y="71" width="11" height="11" rx="2.5" fill="#f47230"/><text x="233.20000000000002" y="80" font-size="12.5" fill="#191919">amd-pcm-memory, matching direction</text>
+<line x1="78" y1="348.0" x2="736" y2="348.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="352.0" font-size="11.5" fill="#666666" text-anchor="end">0</text>
+<line x1="78" y1="312.6" x2="736" y2="312.6" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="316.6" font-size="11.5" fill="#666666" text-anchor="end">10</text>
+<line x1="78" y1="277.1" x2="736" y2="277.1" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="281.1" font-size="11.5" fill="#666666" text-anchor="end">20</text>
+<line x1="78" y1="241.7" x2="736" y2="241.7" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="245.7" font-size="11.5" fill="#666666" text-anchor="end">30</text>
+<line x1="78" y1="206.3" x2="736" y2="206.3" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="210.3" font-size="11.5" fill="#666666" text-anchor="end">40</text>
+<line x1="78" y1="170.9" x2="736" y2="170.9" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="174.9" font-size="11.5" fill="#666666" text-anchor="end">50</text>
+<line x1="78" y1="135.4" x2="736" y2="135.4" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="139.4" font-size="11.5" fill="#666666" text-anchor="end">60</text>
+<line x1="78" y1="100.0" x2="736" y2="100.0" stroke="#e3e3e0" stroke-width="1"/><text x="70" y="104.0" font-size="11.5" fill="#666666" text-anchor="end">70</text>
+<line x1="78" y1="348" x2="736" y2="348" stroke="#b8b8b4" stroke-width="1.2"/>
+<text transform="translate(22,224) rotate(-90)" font-size="12" fill="#666666" text-anchor="middle">DRAM bandwidth (GB/s)</text>
+<rect x="150.7" y="144.5" width="34.0" height="203.5" fill="#257de0" fill-opacity="0"><title>read (AVX2 loads) · benchmark self-report: 57 449</title></rect><path d="M150.7,348.0 L150.7,147.5 Q150.7,144.5 153.7,144.5 L181.7,144.5 Q184.7,144.5 184.7,147.5 L184.7,348.0 Z" fill="#257de0"><title>read (AVX2 loads) · benchmark self-report: 57 449</title></path>
+<text x="167.7" y="139.5" font-size="10.5" fill="#191919" text-anchor="middle">57 449</text>
+<rect x="190.7" y="143.0" width="34.0" height="205.0" fill="#f47230" fill-opacity="0"><title>read (AVX2 loads) · amd-pcm-memory, matching direction: 57 865</title></rect><path d="M190.7,348.0 L190.7,146.0 Q190.7,143.0 193.7,143.0 L221.7,143.0 Q224.7,143.0 224.7,146.0 L224.7,348.0 Z" fill="#f47230"><title>read (AVX2 loads) · amd-pcm-memory, matching direction: 57 865</title></path>
+<text x="207.7" y="138.0" font-size="10.5" fill="#191919" text-anchor="middle">57 865</text>
+<text x="187.7" y="366" font-size="12" fill="#191919" text-anchor="middle">read (AVX2 loads)</text>
+<text x="187.7" y="381" font-size="11" fill="#666666" text-anchor="middle">+0.7 %</text>
+<rect x="370.0" y="176.4" width="34.0" height="171.6" fill="#257de0" fill-opacity="0"><title>write (NT stores) · benchmark self-report: 48 439</title></rect><path d="M370.0,348.0 L370.0,179.4 Q370.0,176.4 373.0,176.4 L401.0,176.4 Q404.0,176.4 404.0,179.4 L404.0,348.0 Z" fill="#257de0"><title>write (NT stores) · benchmark self-report: 48 439</title></path>
+<text x="387.0" y="171.4" font-size="10.5" fill="#191919" text-anchor="middle">48 439</text>
+<rect x="410.0" y="180.2" width="34.0" height="167.8" fill="#f47230" fill-opacity="0"><title>write (NT stores) · amd-pcm-memory, matching direction: 47 364</title></rect><path d="M410.0,348.0 L410.0,183.2 Q410.0,180.2 413.0,180.2 L441.0,180.2 Q444.0,180.2 444.0,183.2 L444.0,348.0 Z" fill="#f47230"><title>write (NT stores) · amd-pcm-memory, matching direction: 47 364</title></path>
+<text x="427.0" y="175.2" font-size="10.5" fill="#191919" text-anchor="middle">47 364</text>
+<text x="407.0" y="366" font-size="12" fill="#191919" text-anchor="middle">write (NT stores)</text>
+<text x="407.0" y="381" font-size="11" fill="#666666" text-anchor="middle">−2.2 %</text>
+<rect x="589.3" y="131.8" width="34.0" height="216.2" fill="#257de0" fill-opacity="0"><title>copy (load + NT store) · benchmark self-report: 61 025</title></rect><path d="M589.3,348.0 L589.3,134.8 Q589.3,131.8 592.3,131.8 L620.3,131.8 Q623.3,131.8 623.3,134.8 L623.3,348.0 Z" fill="#257de0"><title>copy (load + NT store) · benchmark self-report: 61 025</title></path>
+<text x="606.3" y="126.8" font-size="10.5" fill="#191919" text-anchor="middle">61 025</text>
+<rect x="629.3" y="138.4" width="34.0" height="209.6" fill="#f47230" fill-opacity="0"><title>copy (load + NT store) · amd-pcm-memory, matching direction: 59 168</title></rect><path d="M629.3,348.0 L629.3,141.4 Q629.3,138.4 632.3,138.4 L660.3,138.4 Q663.3,138.4 663.3,141.4 L663.3,348.0 Z" fill="#f47230"><title>copy (load + NT store) · amd-pcm-memory, matching direction: 59 168</title></path>
+<text x="646.3" y="133.4" font-size="10.5" fill="#191919" text-anchor="middle">59 168</text>
+<text x="626.3" y="366" font-size="12" fill="#191919" text-anchor="middle">copy (load + NT store)</text>
+<text x="626.3" y="381" font-size="11" fill="#666666" text-anchor="middle">−3.0 %</text>
+<text x="407" y="406" font-size="12" fill="#666666" text-anchor="middle">Load · amd-pcm value is R for read, W for write, R + W for copy</text>
+</svg>

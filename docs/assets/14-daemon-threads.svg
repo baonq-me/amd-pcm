@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="100%" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Which threads survive daemon(): bind before fork versus bind after fork">
+<title>Which threads survive daemon(): bind before fork versus bind after fork</title>
+<rect x="0.5" y="0.5" width="879" height="439" rx="12" fill="#ffffff" stroke="#e3e3e0"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Which threads survive daemon()</text>
+<text x="24" y="55" font-size="12.5" fill="#666666">Measured with a small tiny_http + libc::daemon() test program and the real amd-pcm-sensor-server -d on the Zen 3 dev host</text>
+<line x1="440" y1="72" x2="440" y2="420" stroke="#e3e3e0" stroke-width="1"/>
+
+<!-- BEFORE -->
+<text x="24" y="90" font-size="14" font-weight="600" fill="#191919">Before: tiny_http bind, then daemon()</text>
+<rect x="24" y="104" width="392" height="96" rx="8" fill="#f7f7f5" stroke="#e3e3e0"/>
+<text x="36" y="124" font-size="12.5" fill="#666666">parent process (exits inside daemon())</text>
+<g><title>main thread of the parent</title><rect x="36" y="136" width="170" height="48" rx="6" fill="#257de0"/><text x="121" y="165" font-size="12.5" fill="#ffffff" text-anchor="middle">main thread</text></g>
+<g><title>accept thread spawned by tiny_http::Server::http()</title><rect x="222" y="136" width="182" height="48" rx="6" fill="#f47230"/><text x="313" y="158" font-size="12.5" fill="#ffffff" text-anchor="middle">tiny_http accept thread</text><text x="313" y="174" font-size="11" fill="#ffffff" text-anchor="middle">spawned at bind time</text></g>
+<path d="M220 206 L220 236" stroke="#666666" stroke-width="1.5" fill="none"/><path d="M214 230 L220 240 L226 230 Z" fill="#666666"/>
+<text x="232" y="228" font-size="12" fill="#666666">fork() copies only the calling thread</text>
+<rect x="24" y="246" width="392" height="96" rx="8" fill="#f7f7f5" stroke="#e3e3e0"/>
+<text x="36" y="266" font-size="12.5" fill="#666666">child process (the daemon)</text>
+<g><title>main thread survives and blocks in server.recv()</title><rect x="36" y="278" width="170" height="48" rx="6" fill="#257de0"/><text x="121" y="300" font-size="12.5" fill="#ffffff" text-anchor="middle">main thread</text><text x="121" y="316" font-size="11" fill="#ffffff" text-anchor="middle">waits in recv() forever</text></g>
+<g><title>accept thread does not exist in the child; the socket is listening but nobody accepts</title><rect x="222" y="278" width="182" height="48" rx="6" fill="#ffffff" stroke="#d03b3b" stroke-dasharray="5 4"/><text x="313" y="300" font-size="12.5" fill="#d03b3b" text-anchor="middle">accept thread: gone</text><text x="313" y="316" font-size="11" fill="#666666" text-anchor="middle">socket still LISTEN</text></g>
+<g><title>test program, before order: 1 thread, curl timed out</title><rect x="24" y="358" width="392" height="52" rx="8" fill="#fdf0f0" stroke="#d03b3b"/>
+<text x="36" y="380" font-size="13" font-weight="600" fill="#d03b3b">Hangs</text>
+<text x="90" y="380" font-size="12.5" fill="#191919">threads in daemon: 1</text>
+<text x="36" y="399" font-size="12.5" fill="#191919">curl --max-time 3 → "Operation timed out after 3001 ms"</text></g>
+
+<!-- AFTER -->
+<text x="464" y="90" font-size="14" font-weight="600" fill="#191919">After: pre-bind check, daemon(), then bind</text>
+<rect x="464" y="104" width="392" height="96" rx="8" fill="#f7f7f5" stroke="#e3e3e0"/>
+<text x="476" y="124" font-size="12.5" fill="#666666">parent process (exits inside daemon())</text>
+<g><title>main thread; std TcpListener bound and dropped, TLS files read</title><rect x="476" y="136" width="368" height="48" rx="6" fill="#257de0"/><text x="660" y="158" font-size="12.5" fill="#ffffff" text-anchor="middle">main thread only</text><text x="660" y="174" font-size="11" fill="#ffffff" text-anchor="middle">TcpListener::bind + drop, read --cert/--key (errors still reach stderr)</text></g>
+<path d="M660 206 L660 236" stroke="#666666" stroke-width="1.5" fill="none"/><path d="M654 230 L660 240 L666 230 Z" fill="#666666"/>
+<text x="672" y="228" font-size="12" fill="#666666">nothing to lose</text>
+<rect x="464" y="246" width="392" height="96" rx="8" fill="#f7f7f5" stroke="#e3e3e0"/>
+<text x="476" y="266" font-size="12.5" fill="#666666">child process (the daemon) creates every thread</text>
+<g><title>main thread in the child</title><rect x="476" y="278" width="84" height="48" rx="6" fill="#257de0"/><text x="518" y="306" font-size="12" fill="#ffffff" text-anchor="middle">main</text></g>
+<g><title>accept thread created by the real bind after daemon()</title><rect x="566" y="278" width="84" height="48" rx="6" fill="#f47230"/><text x="608" y="300" font-size="12" fill="#ffffff" text-anchor="middle">accept</text><text x="608" y="316" font-size="10.5" fill="#ffffff" text-anchor="middle">tiny_http</text></g>
+<g><title>sampler thread reading the counters</title><rect x="656" y="278" width="84" height="48" rx="6" fill="#257de0"/><text x="698" y="306" font-size="12" fill="#ffffff" text-anchor="middle">sampler</text></g>
+<g><title>4 HTTP worker threads</title><rect x="746" y="278" width="98" height="48" rx="6" fill="#257de0"/><text x="795" y="306" font-size="12" fill="#ffffff" text-anchor="middle">4 × worker</text></g>
+<g><title>real server: 14 threads, /healthz answered with HTTP 200 in 0.6 ms</title><rect x="464" y="358" width="392" height="52" rx="8" fill="#effaef" stroke="#0ca30a"/>
+<text x="476" y="380" font-size="13" font-weight="600" fill="#0a7f08">Serves</text>
+<text x="536" y="380" font-size="12.5" fill="#191919">threads in daemon: 6 (test program), 14 (real server)</text>
+<text x="476" y="399" font-size="12.5" fill="#191919">curl /healthz → "ok", HTTP 200 in 0.6 ms</text></g>
+</svg>
