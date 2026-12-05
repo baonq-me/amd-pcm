@@ -10,6 +10,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - run: python3 scripts/tools/check_docs.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all-targets
@@ -19,4 +20,5 @@ jobs:
           name: amd-pcm-linux-x86_64
           path: |
             target/release/amd-pcm-memory
+            target/release/amd-pcm-iio
             target/release/amd-pcm-sensor-server
