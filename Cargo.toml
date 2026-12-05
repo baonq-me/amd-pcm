@@ -18,6 +18,10 @@ name = "amd-pcm-memory"
 path = "src/amd-pcm-memory.rs"
 
 [[bin]]
+name = "amd-pcm-iio"
+path = "src/amd-pcm-iio.rs"
+
+[[bin]]
 name = "amd-pcm-sensor-server"
 path = "src/amd-pcm-sensor-server.rs"
 
@@ -43,6 +47,7 @@ maintainer = "amd-pcm"
 section = "utils"
 assets = [
   ["target/release/amd-pcm-memory", "usr/bin/", "755"],
+  ["target/release/amd-pcm-iio", "usr/bin/", "755"],
   ["target/release/amd-pcm-sensor-server", "usr/bin/", "755"],
   ["scripts/systemd/amd-pcm-sensor-server.service", "lib/systemd/system/", "644"],
 ]
