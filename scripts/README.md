@@ -10,6 +10,8 @@
 | `grafana/amd-pcm-dashboard.json` | Grafana dashboard (also served live at `/dashboard`) |
 | `grafana/prometheus.yml`, `grafana/docker-compose.yml` | Prometheus + Grafana stack |
 | `validation/iio_validate.py` | accuracy validation for `amd-pcm-iio` (GPU H2D/D2H/bidirectional, NIC download/upload, DF view of DMA) |
+| `tools/ansi2svg.py` | renders a captured terminal session (ANSI colour) as the terminal-window SVGs used in the README |
+| `tools/check_docs.py` | checks `docs/` file names, document headers, asset names and links (runs in CI) |
 
 `validation/iio_validate.py` must run as root. It needs the release binaries
 (`cargo build --release`) and the GPU load generator built with
