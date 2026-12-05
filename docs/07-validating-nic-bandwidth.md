@@ -1,6 +1,6 @@
 # 07 · Validating NIC bandwidth
 
-**Status:** fixed in `e88a5d4` (validation method) · **Area:** scripts/validation, io / netdev · **Affects:** confidence in CPU↔NIC numbers; wired NICs and RDMA remain unvalidated
+**Type:** problem · **Status:** fixed in `e88a5d4` (validation method) · **Area:** scripts/validation, io / netdev · **Affects:** confidence in CPU↔NIC numbers; wired NICs and RDMA remain unvalidated
 
 ## TL;DR
 
@@ -96,7 +96,7 @@ sudo scripts/validation/iio_validate.py --nic-only    # both directions, results
 ## Related
 
 * `scripts/validation/iio_validate.py` (`nic_scenario`), `src/io/netdev.rs`, `src/io/mod.rs` (`fuse`, NIC branch), `src/pcie.rs` (port speed capacity)
-* Commits `e88a5d4` (validation harness), `012789b` (netdev source), `10ac36f` (validation results in docs/IIO.md)
-* [docs/IIO.md § Validation](IIO.md#validation)
+* Commits `e88a5d4` (validation harness), `012789b` (netdev source), `10ac36f` (validation results in docs/20-amd-pcm-iio-guide.md)
+* [docs/20-amd-pcm-iio-guide.md § Validation](20-amd-pcm-iio-guide.md#validation)
 * [12 · Accuracy window misalignment](12-accuracy-window-misalignment.md) (the same window problem for amd-pcm-memory)
 * [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md), [02 · IOMMU counts have no direction](02-iommu-counts-have-no-direction.md), [04 · Idle GPU link downtraining](04-idle-gpu-link-downtraining.md)

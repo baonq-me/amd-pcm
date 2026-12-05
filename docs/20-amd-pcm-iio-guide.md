@@ -1,8 +1,14 @@
-# amd-pcm-iio
+# 20 · amd-pcm-iio guide
+
+**Type:** guide · **Status:** current, validated on Zen 3 (`10ac36f`) · **Area:** amd-pcm-iio / io / pcie · **Affects:** `amd-pcm-iio`, `amd-pcm-memory -io`, the sensor server's PCIe metrics
+
+## TL;DR
 
 `amd-pcm-iio` shows PCIe DMA bandwidth between the CPU and each GPU, accelerator and network
 adapter, split by direction, grouped by root complex. It is the AMD Zen counterpart of Intel PCM's
 `pcm-iio`, but it reports per device and per direction rather than per IIO stack.
+
+## Quick start
 
 ```
 sudo amd-pcm-iio                 # 1 s refresh, every GPU and NIC
@@ -360,3 +366,18 @@ DF counters during DMA (amd-pcm-memory, same host):
 | bidir | 13216 / 13216 | 166 | 26776 |
 
 Host: AMD Ryzen Threadripper PRO 5965WX 24-Cores, kernel 7.0.0-44-generic, GPUs: NVIDIA RTX A3000 Laptop GPU (01:00.0), NVIDIA GeForce RTX 4090 (41:00.0), NVIDIA RTX A3000 Laptop GPU (42:00.0), NVIDIA RTX A3000 Laptop GPU (61:00.0), NVIDIA RTX A3000 Laptop GPU (62:00.0). Overhead of the 30-sample run: 0.68 % of one core.
+
+
+## Related
+
+- Problems behind the design: [01](01-iommu-pmu-double-count.md) IOMMU PMU double count,
+  [02](02-iommu-counts-have-no-direction.md) IOMMU counts have no direction,
+  [03](03-nvml-direction-sampling.md) NVML direction sampling, [04](04-idle-gpu-link-downtraining.md)
+  idle GPU link downtraining, [06](06-bytes-per-iommu-request.md) bytes per IOMMU request,
+  [07](07-validating-nic-bandwidth.md) validating NIC bandwidth
+- Open caveat: [05](05-zen3-df-books-dma-reads-as-writes.md) Zen 3 DF books DMA reads as writes
+- [21 · Sensor server guide](21-sensor-server-guide.md), [17 · Permissions](17-permissions-and-capabilities.md)
+- Plan and delivery report: [reports/2026-12-05-io-bandwidth-plan.html](reports/2026-12-05-io-bandwidth-plan.html),
+  [reports/2026-12-05-iio-delivery-report.html](reports/2026-12-05-iio-delivery-report.html)
+- Code: `src/amd-pcm-iio.rs`, `src/io/`, `src/pcie.rs`, `src/render/iio.rs`; validation:
+  `scripts/validation/iio_validate.py`

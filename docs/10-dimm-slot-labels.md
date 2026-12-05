@@ -1,6 +1,6 @@
 # 10 · Mapping DF channel indices to DIMM slot labels
 
-**Status:** fixed in `79efdbe` (topology, SMBIOS parser and test) and `4214513` (label lookup) · **Area:** topology / dmi / amd-pcm-memory · **Affects:** every backend; labels need root or `CAP_DAC_READ_SEARCH`
+**Type:** problem · **Status:** fixed in `79efdbe` (topology, SMBIOS parser and test) and `4214513` (label lookup) · **Area:** topology / dmi / amd-pcm-memory · **Affects:** every backend; labels need root or `CAP_DAC_READ_SEARCH`
 
 ## TL;DR
 pcm-memory labels channels the way the board does. On AMD, three sources each use a different name for the same channel: the DF event index, the EDAC UMC number and the SMBIOS bank locator ("P0 CHANNEL A"). On the 5965WX, EDAC reports UMCs 0, 3, 5, 6, the DF counts traffic only on indices 0, 3, 5, 6 (so DF index = UMC index), and SMBIOS lists populated slots A, C, E, G. amd-pcm-memory pairs them in sorted order (0→A, 3→C, 5→E, 6→G). This is a heuristic, and `-map=0:A,3:C` overrides it. Writing the parser test also exposed a test bug in how 32 GB DIMM sizes are encoded.
@@ -129,5 +129,5 @@ cargo test --lib dmi
 ## Related
 - [`src/topology.rs`](../src/topology.rs) (`channel_labels`, `read_edac`), [`src/dmi.rs`](../src/dmi.rs) (`parse_type17`, tests), [`src/backend/mod.rs`](../src/backend/mod.rs) (`label_for`), [`src/backend/df.rs`](../src/backend/df.rs) (`probe_active`), [`src/cli.rs`](../src/cli.rs) (`-map=`)
 - Commits: `79efdbe` (topology, EDAC, SMBIOS), `4214513` (label lookup in backends), `c5ef6fd` (`-map` option)
-- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) ("Channel map")
+- [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md) ("Channel map")
 - [11 · Zen generation detection](11-zen-generation-detection.md), [13 · Uneven channel traffic](13-uneven-channel-traffic.md)

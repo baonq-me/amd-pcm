@@ -1,6 +1,6 @@
 # 14 · `--daemon` lost the HTTP accept thread in fork()
 
-**Status:** fixed in `c311d02` (before the sensor server was first committed) · **Area:** sensor-server · **Affects:** `amd-pcm-sensor-server -d` / `--daemon`
+**Type:** problem · **Status:** fixed in `c311d02` (before the sensor server was first committed) · **Area:** sensor-server · **Affects:** `amd-pcm-sensor-server -d` / `--daemon`
 
 ## TL;DR
 
@@ -134,6 +134,6 @@ Under systemd or pm2, do not pass `-d`. Both supervisors expect the process to s
 
 - [`src/amd-pcm-sensor-server.rs`](../src/amd-pcm-sensor-server.rs), `run()`
 - Commit `c311d02` (sensor-server: add amd-pcm-sensor-server with Prometheus, JSON and live dashboard)
-- [`docs/SENSOR_SERVER.md`](SENSOR_SERVER.md), options and deployment
+- [`docs/21-sensor-server-guide.md`](21-sensor-server-guide.md), options and deployment
 - [`scripts/systemd/amd-pcm-sensor-server.service`](../scripts/systemd/amd-pcm-sensor-server.service)
 - `fork(2)`: "The child process is created with a single thread—the one that called fork()."

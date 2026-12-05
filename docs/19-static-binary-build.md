@@ -1,6 +1,6 @@
 # 19 · Static binaries without rustup or musl: glibc static-pie, and what it costs
 
-**Status:** workaround in use (glibc static-pie), not in CI or the README build steps · **Area:** build / release · **Affects:** the "ships as static binaries" claim in the README, binaries copied to other hosts
+**Type:** problem · **Status:** workaround in use (glibc static-pie), not in CI or the README build steps · **Area:** build / release · **Affects:** the "ships as static binaries" claim in the README, binaries copied to other hosts
 
 ## TL;DR
 

@@ -1,6 +1,6 @@
 # 17 · Permissions: which privilege each feature needs, and why `setcap` sometimes does nothing
 
-**Status:** documented; permission hint fixed in `1889bb5` · **Area:** pmu, topology, all three binaries · **Affects:** every non-root run, systemd/pm2/Docker deployments
+**Type:** problem · **Status:** documented; permission hint fixed in `1889bb5` · **Area:** pmu, topology, all three binaries · **Affects:** every non-root run, systemd/pm2/Docker deployments
 
 ## TL;DR
 

@@ -1,6 +1,6 @@
 # 16 · Panic "failed printing to stdout: Broken pipe" when piped into `head`
 
-**Status:** fixed in `c5ef6fd` (amd-pcm-memory) and `1c5f41e` (amd-pcm-iio), both from their first commit · **Area:** amd-pcm-memory, amd-pcm-iio · **Affects:** any use of the CLI tools in a shell pipeline that closes early (`| head`, `| grep -m1`, `| less` then `q`)
+**Type:** problem · **Status:** fixed in `c5ef6fd` (amd-pcm-memory) and `1c5f41e` (amd-pcm-iio), both from their first commit · **Area:** amd-pcm-memory, amd-pcm-iio · **Affects:** any use of the CLI tools in a shell pipeline that closes early (`| head`, `| grep -m1`, `| less` then `q`)
 
 ## TL;DR
 

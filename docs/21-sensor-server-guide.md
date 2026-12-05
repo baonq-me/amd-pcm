@@ -1,4 +1,8 @@
-# amd-pcm-sensor-server
+# 21 · amd-pcm-sensor-server guide
+
+**Type:** guide · **Status:** current (`8f3c673`, PCIe metrics in `3664d20`) · **Area:** sensor-server · **Affects:** Prometheus/Grafana users, the built-in web dashboard
+
+## TL;DR
 
 An HTTP(S) server that samples AMD performance counters every `--interval` seconds (default 1 s) and
 keeps `--history` seconds (default 300) of raw counter values. Any window up to that length can be
@@ -65,3 +69,14 @@ Before the first full interval has completed, the data endpoints return `503`.
   (`scripts/caddy/Caddyfile.sensor-server`).
 
 Footprint: about 3 MB RSS, and under 0.1 % of one CPU at a 1 s interval.
+
+
+## Related
+
+- [20 · amd-pcm-iio guide](20-amd-pcm-iio-guide.md) for the PCIe metric families and their fusion
+- Problems: [14](14-daemon-fork-loses-threads.md) `--daemon` lost the HTTP thread,
+  [15](15-negative-zero-in-output.md) `-0.0` in output, [17](17-permissions-and-capabilities.md)
+  permissions and capabilities
+- Validation report: [reports/2026-11-26-sensor-server-report.html](reports/2026-11-26-sensor-server-report.html)
+- Code: `src/amd-pcm-sensor-server.rs`, `src/server.rs`, `src/server_page.rs`, `src/collector.rs`;
+  deployment files in `scripts/` (systemd, pm2, Caddy, Grafana/Prometheus)

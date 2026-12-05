@@ -1,6 +1,6 @@
 # 01 · IOMMU PMU counts double on periodic reads
 
-**Status:** fixed in `012789b` · **Area:** io / amd-pcm-iio · **Affects:** every IOMMU-based rate (amd-pcm-iio, `amd-pcm-memory -io`, the sensor server's PCIe metrics)
+**Type:** problem · **Status:** fixed in `012789b` · **Area:** io / amd-pcm-iio · **Affects:** every IOMMU-based rate (amd-pcm-iio, `amd-pcm-memory -io`, the sensor server's PCIe metrics)
 
 ## TL;DR
 
@@ -99,5 +99,5 @@ If the plain-read deltas stay flat on your kernel, the driver has been fixed; am
 
 * `src/io/iommu.rs` (module comment and `read()`), `examples/iommu_probe.rs`, `src/pmu.rs` (`disable`/`enable`, added in `ba8223d`)
 * Commit `012789b` (io: per-device PCIe bandwidth from IOMMU PMU, NVML, amdgpu and netdev counters)
-* [docs/IIO.md](IIO.md#iommu-pmu-periodic-read-workaround)
+* [docs/20-amd-pcm-iio-guide.md](20-amd-pcm-iio-guide.md#iommu-pmu-periodic-read-workaround)
 * [02 · IOMMU counts have no direction](02-iommu-counts-have-no-direction.md), [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md)

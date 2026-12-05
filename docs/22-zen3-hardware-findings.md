@@ -1,4 +1,15 @@
-# Phase 0 — hardware findings (AMD Ryzen Threadripper PRO 5965WX, Zen 3, Fam 19h Model 08h)
+# 22 · Zen 3 hardware findings (Phase 0)
+
+**Type:** findings · **Status:** recorded 2026-11-26 (`8f3c673`) · **Area:** backend / topology / amd-pcm-memory · **Affects:** the Zen 3 `amd_df` backend: channel map, read/write umasks, accuracy
+
+## TL;DR
+
+Measurements on an AMD Ryzen Threadripper PRO 5965WX (Zen 3, family 19h model 08h) that the memory
+backend is built on: DF channel index equals UMC index (populated 0, 3, 5, 6 = slots A, C, E, G),
+DF umask `0x20` counts reads and `0x18` writes, and amd-pcm-memory is within +0.7 % / −2.2 % / −3.0 %
+of read / write / copy benchmarks at about 0.05 % CPU.
+
+## Test setup
 
 Kernel 7.0, `amd_uncore` loaded, `amd_df` PMU type 19, cpumask `0`, 4 DF counters.
 
@@ -32,3 +43,14 @@ Overhead: about 0.01 s of CPU over 20 s at a 1 s interval (≈0.05 %), with 2.9 
 Under sequential read or write loads, traffic is uneven across channels (≈5/11/20/18 GB/s). Under copy it
 is close to balanced. The per-channel sum always matches the benchmark, so this reflects real physical
 page/interleave placement rather than a counting error.
+
+
+## Related
+
+- Problems derived from these findings: [08](08-zen3-df-read-write-split.md) read/write split,
+  [09](09-counter-multiplexing-and-wrap.md) multiplexing and wrap, [10](10-dimm-slot-labels.md) DIMM
+  slot labels, [12](12-accuracy-window-misalignment.md) accuracy window, [13](13-uneven-channel-traffic.md)
+  uneven channel traffic, [05](05-zen3-df-books-dma-reads-as-writes.md) DMA reads booked as writes
+- Plan and delivery report: [reports/2026-11-26-memory-plan.html](reports/2026-11-26-memory-plan.html),
+  [reports/2026-11-26-memory-delivery-report.html](reports/2026-11-26-memory-delivery-report.html)
+- Tools used: `examples/spike_df.rs` (umask sweep), `examples/membench.rs` (calibration load)

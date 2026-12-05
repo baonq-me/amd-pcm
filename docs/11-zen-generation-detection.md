@@ -1,6 +1,6 @@
 # 11 · Zen generation detection: double-counted CPUID family
 
-**Status:** fixed in `79efdbe` · **Area:** topology / backend selection · **Affects:** every tool. A wrong generation picks the wrong backend and event encoding.
+**Type:** problem · **Status:** fixed in `79efdbe` · **Area:** topology / backend selection · **Affects:** every tool. A wrong generation picks the wrong backend and event encoding.
 
 ## TL;DR
 amd-pcm chooses its counter backend and event encoding from the Zen generation, which it derives from the CPUID family and model. The first decoder added the extended family on top of `raw_cpuid`'s `family_id()`, which already includes it. Every Zen part then decoded as family 0x23 or 0x25 and matched no generation. The detector now uses `family_id()` / `model_id()` directly and maps them with an explicit table. It was verified on three real CPUs: 5965WX → Zen 3, Ryzen 5 7600 → Zen 4, Ryzen 9 9950X → Zen 5.
@@ -100,7 +100,7 @@ The unit test `topology::tests::gens` pins the 5965WX (0x19/0x08 → Zen 3), Gen
 | Ryzen 9 9950X | rented cloud container | 0x1a / 0x44 | Zen 5 ✓ | 0x25 → unknown |
 | EPYC 7452 | rented cloud container | not run (package install stalled) | — | — |
 
-Cloud results are from [docs/PLATFORM_TESTS.md](PLATFORM_TESTS.md). Detection was checked there, but no DRAM counters could be opened in those containers (`perf_event_paranoid=4`, no `amd_uncore`). The Zen 2, Zen 4 and Zen 5 backends themselves are still unvalidated on hardware.
+Cloud results are from [docs/23-cloud-platform-test-log.md](23-cloud-platform-test-log.md). Detection was checked there, but no DRAM counters could be opened in those containers (`perf_event_paranoid=4`, no `amd_uncore`). The Zen 2, Zen 4 and Zen 5 backends themselves are still unvalidated on hardware.
 
 ## How to check it yourself
 ```bash
@@ -113,5 +113,5 @@ cargo test --lib topology::tests::gens
 ## Related
 - [`src/topology.rs`](../src/topology.rs) (`CpuInfo::detect`, `ZenGen::from_family_model`), [`src/backend/mod.rs`](../src/backend/mod.rs) (`create`), [`src/events.rs`](../src/events.rs) (`df_rw_split_supported`)
 - Commits: `79efdbe` (topology and generation detection), `b431b65` / `d186ac0` (cloud test log)
-- [docs/PLATFORM_TESTS.md](PLATFORM_TESTS.md)
+- [docs/23-cloud-platform-test-log.md](23-cloud-platform-test-log.md)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [10 · DIMM slot labels](10-dimm-slot-labels.md)

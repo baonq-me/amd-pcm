@@ -1,4 +1,13 @@
-# Cross-platform test log
+# 23 · Cloud platform test log
+
+**Type:** findings · **Status:** recorded 2026-11-26 (`b431b65`, `d186ac0`) · **Area:** validation / platform support · **Affects:** Zen 2 / Zen 4 / Zen 5 validation
+
+## TL;DR
+
+Rented Vast.ai machines (EPYC 7452, Ryzen 5 7600, Ryzen 9 9950X) could not validate the counters:
+containers run with `perf_event_paranoid=4`, no `CAP_PERFMON` and no `amd_uncore`, and the KVM VMs were
+unreachable with a team API key. Generation detection was correct where it ran (Zen 4, Zen 5), and the
+tools failed with clear messages.
 
 ## Rented cloud machines (Vast.ai, 2026-11-26)
 
@@ -26,3 +35,12 @@ be available in a VM anyway. Core IPC would be testable there; memory bandwidth 
 Bare metal, or a host where we control the kernel: `modprobe amd_uncore`, `perf_event_paranoid <= 0`
 (or CAP_PERFMON), plus root for the MSR backend. A container is enough only if it runs `--privileged` or
 with `--cap-add PERFMON` on such a host.
+
+
+## Related
+
+- [18 · Rented cloud machines block the counters](18-cloud-test-machines-block-counters.md), the
+  problem write-up with diagrams
+- [11 · Zen generation detection](11-zen-generation-detection.md), [15 · `-0.0` in output](15-negative-zero-in-output.md),
+  [17 · Permissions](17-permissions-and-capabilities.md)
+- Report: [reports/2026-11-26-cloud-platform-test-report.html](reports/2026-11-26-cloud-platform-test-report.html)

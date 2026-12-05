@@ -6,7 +6,7 @@
 * `amd-pcm-iio`: new tool for CPU↔GPU and CPU↔NIC PCIe bandwidth per device and direction, grouped
   by root complex (pcm-iio style). It has a two-way bar console with a link gauge and a 60 s
   sparkline, width tiers down to a compact layout, NO_COLOR/ASCII fallbacks, CSV/JSON output,
-  `-topo`, and a `-- cmd` run summary. See [docs/IIO.md](docs/IIO.md).
+  `-topo`, and a `-- cmd` run summary. See [docs/20-amd-pcm-iio-guide.md](docs/20-amd-pcm-iio-guide.md).
 * PCIe discovery (`pcie`): GPUs, accelerators and NICs from sysfs with root complex, IOMMU unit and
   mode, NUMA node, current and max link, netdev/RDMA names. Capacity is
   min(device max link, upstream port max link) or the NIC port speed.

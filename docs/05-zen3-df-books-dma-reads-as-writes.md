@@ -1,6 +1,6 @@
 # 05 · Zen 3 Data Fabric books DMA reads as writes
 
-**Status:** open (documented, not fixed) · **Area:** memory / amd_df backend · **Affects:** `amd-pcm-memory` read/write columns, the sensor server's DRAM read/write metrics, the `DRAM` line of `amd-pcm-iio`, whenever heavy DMA runs
+**Type:** problem · **Status:** open (documented, not fixed) · **Area:** memory / amd_df backend · **Affects:** `amd-pcm-memory` read/write columns, the sensor server's DRAM read/write metrics, the `DRAM` line of `amd-pcm-iio`, whenever heavy DMA runs
 
 ## TL;DR
 
@@ -20,7 +20,7 @@ The total tracks the benchmark within 1.4–2.1 % (the rest is normal background
 
 ## Root cause
 
-The DF event `DramChannelDataController<N>` (`0x07 | N<<6`) counts 64-byte requests at each memory channel. Its umask bits were mapped in phase 0 with CPU-only loads (docs/PHASE0_FINDINGS.md):
+The DF event `DramChannelDataController<N>` (`0x07 | N<<6`) counts 64-byte requests at each memory channel. Its umask bits were mapped in phase 0 with CPU-only loads (docs/22-zen3-hardware-findings.md):
 
 | umask | read-only CPU load | NT-write CPU load | copy load |
 |---:|---:|---:|---:|
@@ -56,7 +56,7 @@ pub const DF_UMASK_READ: u64 = 0x20;
 pub const DF_UMASK_WRITE: u64 = 0x18;
 ```
 
-What is done today: the limitation is documented in docs/IIO.md (Limitations) and the validation harness records the DF split during DMA on every run, so a change in behaviour shows up. Possible directions, none implemented:
+What is done today: the limitation is documented in docs/20-amd-pcm-iio-guide.md (Limitations) and the validation harness records the DF split during DMA on every run, so a change in behaviour shows up. Possible directions, none implemented:
 
 * subtract the IOMMU-derived H2D bytes from the DF write column and add them to the read column (needs the IOMMU source running alongside the memory backend);
 * find a umask bit or a separate DF event that separates IO reads from IO writes;
@@ -72,7 +72,7 @@ What is done today: the limitation is documented in docs/IIO.md (Limitations) an
 | D2H | 0.00 | 0.265 | 26.14 | 26.41 |
 | bidir | 13.22 | 0.166 | 13.22 | 26.78 |
 
-For comparison, the same counters on CPU loads (docs/PHASE0_FINDINGS.md): AVX2 read load 57,449 MB/s → read 57,865 / write 568; NT-store load 48,439 MB/s → read 626 / write 47,364. The split is right for the cores.
+For comparison, the same counters on CPU loads (docs/22-zen3-hardware-findings.md): AVX2 read load 57,449 MB/s → read 57,865 / write 568; NT-store load 48,439 MB/s → read 626 / write 47,364. The split is right for the cores.
 
 ## How to check it yourself
 
@@ -89,7 +89,7 @@ sudo scripts/validation/iio_validate.py       # writes the "dram" rows to target
 ## Related
 
 * `src/events.rs` (`DF_UMASK_READ`, `DF_UMASK_WRITE`), `src/backend/df.rs` (amd_df backend), `src/render/iio.rs` (DRAM line), `scripts/validation/iio_validate.py` (`dram_scenario`)
-* Commits `4214513` (amd_df backend), `0f6d954` (DF umask sweep), `e88a5d4` (harness records DF during DMA), `10ac36f` (documented in docs/IIO.md)
-* [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md), [docs/IIO.md § Limitations](IIO.md#limitations)
+* Commits `4214513` (amd_df backend), `0f6d954` (DF umask sweep), `e88a5d4` (harness records DF during DMA), `10ac36f` (documented in docs/20-amd-pcm-iio-guide.md)
+* [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md), [docs/20-amd-pcm-iio-guide.md § Limitations](20-amd-pcm-iio-guide.md#limitations)
 * [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md) (the IOMMU volume a correction could use)
 * [08 · Zen 3 DF read/write split from undocumented umask bits](08-zen3-df-read-write-split.md) (how the CPU-load calibration was done)

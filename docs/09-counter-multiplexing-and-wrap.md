@@ -1,6 +1,6 @@
 # 09 · Counter multiplexing and counter wrap
 
-**Status:** fixed in `c1282d3` (sampler) and `4214513` (MSR backend) · **Area:** sampler / backend / amd-pcm-memory · **Affects:** Zen 2/3 `amd_df` and MSR backends whenever more events than counters are open
+**Type:** problem · **Status:** fixed in `c1282d3` (sampler) and `4214513` (MSR backend) · **Area:** sampler / backend / amd-pcm-memory · **Affects:** Zen 2/3 `amd_df` and MSR backends whenever more events than counters are open
 
 ## TL;DR
 The Zen 3 Data Fabric has only 4 counters, but a READ/WRITE split on 4 channels needs 8 events. The kernel time-multiplexes them, so each counter runs about half the time and raw deltas come out at about half the real traffic. The sampler now scales every delta by `time_enabled / time_running`, reports the fraction as `coverage`, and offers `-total` (4 events, no multiplexing). Counter wrap is handled with `wrapping_sub` on the 64-bit perf value, and the MSR backend masks the 48-bit hardware counters itself.
@@ -116,5 +116,5 @@ sudo modprobe msr && sudo ./target/release/amd-pcm-memory 1 -i=2 -backend=msr
 ## Related
 - [`src/sampler.rs`](../src/sampler.rs), [`src/backend/msr.rs`](../src/backend/msr.rs), [`src/backend/df.rs`](../src/backend/df.rs), [`src/render/console.rs`](../src/render/console.rs), [`tests/sampler.rs`](../tests/sampler.rs)
 - Commits: `c1282d3` (sampler with multiplex scaling and wrap handling), `4214513` (backends), `c5ef6fd` (`-total` option)
-- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md)
+- [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [12 · Accuracy window misalignment](12-accuracy-window-misalignment.md)

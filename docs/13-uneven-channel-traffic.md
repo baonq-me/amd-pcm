@@ -1,6 +1,6 @@
 # 13 · Uneven per-channel traffic under sequential loads
 
-**Status:** not a bug (explained) · **Area:** amd-pcm-memory output / validation · **Affects:** how per-channel numbers should be read on any host
+**Type:** problem · **Status:** not a bug (explained) · **Area:** amd-pcm-memory output / validation · **Affects:** how per-channel numbers should be read on any host
 
 ## TL;DR
 Under a sequential read or write load on the 5965WX, the four channels carried very different traffic: about 5 / 11 / 20 / 18 GB/s on UMC 0 / 3 / 5 / 6 in the Phase 0 run. Under copy they were close to balanced. It looked like a per-channel counting error, but the per-channel sum always matched the benchmark, and a rerun put the heavy traffic on different channels. The split follows where the benchmark's physical pages land in the channel interleave. The counters are correct.
@@ -30,7 +30,7 @@ flowchart TD
 - **Placement.** The benchmark gets whatever physical pages the kernel hands out when it faults in its buffers. Which channel serves an address depends on the memory controller's address interleave. With 4 of 8 channels populated and most memory in use as page cache (110 GB on this host during the rerun), a given run's buffers can sit unevenly across channels. A copy load touches two separate buffers (source and destination), which averages out the placement and gives a more even split.
 
 ## Fix
-None needed in the tool. amd-pcm-memory reports what each channel really carried. The finding is recorded in [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md):
+None needed in the tool. amd-pcm-memory reports what each channel really carried. The finding is recorded in [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md):
 
 > Under sequential read or write loads, traffic is uneven across channels (≈5/11/20/18 GB/s). Under copy it is close to balanced. The per-channel sum always matches the benchmark, so this reflects real physical page/interleave placement rather than a counting error.
 
@@ -66,6 +66,6 @@ EOF
 Run it two or three times. The channel split changes from run to run, while the sum stays close to the `r: NNNNN MB/s` that membench prints.
 
 ## Related
-- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) ("Observation", `8f3c673`)
+- [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md) ("Observation", `8f3c673`)
 - [`src/sampler.rs`](../src/sampler.rs) (per-channel and socket sums), [`examples/membench.rs`](../examples/membench.rs)
 - [10 · DIMM slot labels](10-dimm-slot-labels.md), [12 · Accuracy window misalignment](12-accuracy-window-misalignment.md), [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md)

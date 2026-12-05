@@ -1,6 +1,6 @@
 # 12 · Accuracy validation skewed by a misaligned sampling window
 
-**Status:** fixed in the validation method (plateau detection); results recorded in `8f3c673` · **Area:** validation / amd-pcm-memory · **Affects:** any comparison of amd-pcm samples against a benchmark's self-reported average
+**Type:** problem · **Status:** fixed in the validation method (plateau detection); results recorded in `8f3c673` · **Area:** validation / amd-pcm-memory · **Affects:** any comparison of amd-pcm samples against a benchmark's self-reported average
 
 ## TL;DR
 To validate amd-pcm-memory, its samples were compared with the bandwidth that `examples/membench` reports for itself. Averaging every tool sample in a fixed window mixed in the benchmark's start-up and teardown, when DRAM is nearly idle or busy with page faults. That pulled the tool's average far below the benchmark, even though the counters were right. The comparison now keeps only plateau samples (≥ 80 % of the run's peak). With that, amd-pcm is within +0.7 % (read), −2.2 % (write) and −3.0 % (copy).
@@ -85,5 +85,5 @@ Compare both numbers with the `r: NNNNN MB/s` line that membench prints on stder
 
 ## Related
 - [`examples/membench.rs`](../examples/membench.rs) (`0f6d954`), [`src/sampler.rs`](../src/sampler.rs) (`Sampler::overall`)
-- [docs/PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) (`8f3c673`), [`scripts/validation/iio_validate.py`](../scripts/validation/iio_validate.py) (the amd-pcm-iio harness, which uses the same idea: a warm-up skip and a steady window)
+- [docs/22-zen3-hardware-findings.md](22-zen3-hardware-findings.md) (`8f3c673`), [`scripts/validation/iio_validate.py`](../scripts/validation/iio_validate.py) (the amd-pcm-iio harness, which uses the same idea: a warm-up skip and a steady window)
 - [08 · Zen 3 DF read/write split](08-zen3-df-read-write-split.md), [09 · Counter multiplexing and wrap](09-counter-multiplexing-and-wrap.md), [13 · Uneven channel traffic](13-uneven-channel-traffic.md)

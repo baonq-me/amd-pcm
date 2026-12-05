@@ -1,6 +1,6 @@
 # 02 · IOMMU counts have no direction
 
-**Status:** fixed in `012789b` (fusion with device-side counters) · **Area:** io / amd-pcm-iio · **Affects:** the H2D/D2H split of every device; IOMMU-only devices
+**Type:** problem · **Status:** fixed in `012789b` (fusion with device-side counters) · **Area:** io / amd-pcm-iio · **Affects:** the H2D/D2H split of every device; IOMMU-only devices
 
 ## TL;DR
 
@@ -106,5 +106,5 @@ In `-json` output, `device_h2d_raw_mbs` / `device_d2h_raw_mbs` are the device-si
 
 * `src/io/mod.rs` (`fuse`, `nvml_estimate`, thresholds), `src/io/iommu.rs`, `src/io/nvml.rs`, `src/io/netdev.rs`, `src/io/amdgpu.rs`, `src/render/iio.rs`
 * Commits `012789b` (fusion), `1c5f41e` (amd-pcm-iio), `e88a5d4` (validation harness)
-* [docs/IIO.md § Fusion](IIO.md#fusion)
+* [docs/20-amd-pcm-iio-guide.md § Fusion](20-amd-pcm-iio-guide.md#fusion)
 * [03 · NVML direction sampling](03-nvml-direction-sampling.md), [06 · Bytes per IOMMU request](06-bytes-per-iommu-request.md), [01 · IOMMU PMU double count](01-iommu-pmu-double-count.md)

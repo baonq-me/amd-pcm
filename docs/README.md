@@ -1,8 +1,9 @@
-# Problems found while building amd-pcm
+# amd-pcm documentation
 
-Every problem met while building and validating amd-pcm has its own document. Each one follows the
-same shape: **TL;DR → Symptom → Root cause** (with a diagram) **→ Fix** (with the real code) **→
-Evidence** (charts and the numbers behind them) **→ How to check it yourself → Related**.
+All amd-pcm documentation lives in this folder: user guides, hardware findings, one illustrated
+document per problem met while building and validating amd-pcm, and the HTML plans and validation
+reports in [`reports/`](reports/). Every Markdown document uses the same file-name convention and the
+same header (see [Conventions](#conventions)).
 
 All measurements come from the development host (AMD Ryzen Threadripper PRO 5965WX, Zen 3, DDR4-3200
 × 4 channels, 5 NVIDIA GPUs, Linux 7.0) unless a document says otherwise.
@@ -43,7 +44,20 @@ flowchart LR
   P15 --> P18
 ```
 
-## Index
+## Guides and findings
+
+| # | Document | Type | Area |
+|---|----------|------|------|
+| [20](20-amd-pcm-iio-guide.md) | amd-pcm-iio guide: CPU↔GPU and CPU↔NIC bandwidth, sources, fusion, options, accuracy | guide | amd-pcm-iio |
+| [21](21-sensor-server-guide.md) | amd-pcm-sensor-server guide: options, endpoints, Prometheus metrics, deployment | guide | sensor-server |
+| [22](22-zen3-hardware-findings.md) | Zen 3 hardware findings (Phase 0): channel map, umask sweep, accuracy | findings | amd-pcm-memory |
+| [23](23-cloud-platform-test-log.md) | Cloud platform test log: Vast.ai containers and VMs | findings | platform |
+
+## Problems
+
+Each problem document follows the same shape: **TL;DR → Symptom → Root cause** (with a diagram)
+**→ Fix** (with the real code) **→ Evidence** (charts and the numbers behind them) **→ How to check it
+yourself → Related**.
 
 | # | Problem | Status | Area |
 |---|---------|--------|------|
@@ -67,14 +81,50 @@ flowchart LR
 | [18](18-cloud-test-machines-block-counters.md) | Rented cloud machines block the counters | ⚠️ open (needs bare metal) | platform |
 | [19](19-static-binary-build.md) | Static binaries without rustup or musl | 🔧 workaround (glibc static-pie) | build |
 
+## Reports
+
+HTML plans and validation reports, oldest first. They are dated snapshots: paths and numbers inside
+them are as they were on that day.
+
+| Date | Report |
+|------|--------|
+| 2026-11-26 | [Memory bandwidth plan](reports/2026-11-26-memory-plan.html) |
+| 2026-11-26 | [amd-pcm-memory v0.1 delivery report](reports/2026-11-26-memory-delivery-report.html) |
+| 2026-11-26 | [Sensor server validation report](reports/2026-11-26-sensor-server-report.html) |
+| 2026-11-26 | [Cloud platform test report](reports/2026-11-26-cloud-platform-test-report.html) |
+| 2026-12-05 | [CPU↔GPU / CPU↔NIC bandwidth plan](reports/2026-12-05-io-bandwidth-plan.html) |
+| 2026-12-05 | [amd-pcm-iio delivery report](reports/2026-12-05-iio-delivery-report.html) |
+| 2026-12-05 | [Problem docs and README visuals report](reports/2026-12-05-problem-docs-report.html) |
+
 ## Conventions
+
+**File names**
+
+- Markdown: `NN-kebab-case-title.md`, two-digit number, lowercase words joined by hyphens. Numbers
+  are permanent IDs in order of creation: a new document takes the next free number and nothing is
+  renumbered. The `**Type:**` field, not the number, says whether it is a problem, guide or findings.
+- Reports: `reports/YYYY-MM-DD-kebab-case-subject-{plan|report}.html`, dated by first commit.
+- Charts and captures: `assets/NN-kebab-case.svg` for the document with that number,
+  `assets/readme-*.svg|png` for the top-level README.
+- `README.md` is the only exception (it is this index).
+
+**Document header**, identical in every Markdown document:
+
+```markdown
+# NN · Title
+
+**Type:** problem | guide | findings · **Status:** … · **Area:** … · **Affects:** …
+
+## TL;DR
+```
+
+Every document ends with a `## Related` section linking documents, reports and code.
+`scripts/tools/check_docs.py` checks all of this, plus links and asset names, in CI.
+
+**Content**
 
 - **h2d / CPU→device** means the device reads host memory (GPU upload, NIC transmit); **d2h /
   device→CPU** means the device writes host memory.
 - Charts are SVG files in [`assets/`](assets/) with a white background, so they read in both GitHub
   themes. Hover a bar for its exact value.
 - Commit hashes refer to [github.com/baonq-me/amd-pcm](https://github.com/baonq-me/amd-pcm).
-- The longer guides sit next to these documents: [IIO.md](IIO.md) (amd-pcm-iio),
-  [SENSOR_SERVER.md](SENSOR_SERVER.md), [PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) (Zen 3 hardware
-  findings) and [PLATFORM_TESTS.md](PLATFORM_TESTS.md). Plans and validation reports (HTML) are in
-  [`reports/`](reports/).

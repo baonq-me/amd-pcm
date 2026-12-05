@@ -1,6 +1,6 @@
 # 04 · Idle GPUs downtrain their PCIe link
 
-**Status:** fixed in `4df8bd4` · **Area:** pcie / amd-pcm-iio · **Affects:** link capacity, bar scaling, `util` %, `amd_pcm_pcie_link_*` metrics
+**Type:** problem · **Status:** fixed in `4df8bd4` · **Area:** pcie / amd-pcm-iio · **Affects:** link capacity, bar scaling, `util` %, `amd_pcm_pcie_link_*` metrics
 
 ## TL;DR
 
@@ -124,5 +124,5 @@ Start a copy (`CUDA_DEVICE_ORDER=PCI_BUS_ID ./target/gpu_copy 1 h2d 10 &`) and r
 
 * `src/pcie.rs` (`Link::bytes_per_sec`, `cap_link`, `capacity_bps`, `capacity_label`), `src/render/iio.rs` (bars and link gauge), `tests/pcie_discovery.rs`
 * Commits `4df8bd4` (pcie discovery with link capacity), `1c5f41e` (amd-pcm-iio `-topo`)
-* [docs/IIO.md § Capacity](IIO.md#capacity)
+* [docs/20-amd-pcm-iio-guide.md § Capacity](20-amd-pcm-iio-guide.md#capacity)
 * [03 · NVML direction sampling](03-nvml-direction-sampling.md) (the field-counter poll bound uses this capacity), [07 · Validating NIC bandwidth](07-validating-nic-bandwidth.md)

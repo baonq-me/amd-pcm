@@ -1,6 +1,6 @@
 # 03 · Sampling NVML for the direction split
 
-**Status:** fixed in `012789b` (`-nvml=auto`, default) · **Area:** io / NVML · **Affects:** H2D/D2H split of NVIDIA GPUs, CPU overhead of amd-pcm-iio and the sensor server
+**Type:** problem · **Status:** fixed in `012789b` (`-nvml=auto`, default) · **Area:** io / NVML · **Affects:** H2D/D2H split of NVIDIA GPUs, CPU overhead of amd-pcm-iio and the sensor server
 
 ## TL;DR
 
@@ -104,7 +104,7 @@ Shipped `auto`, per GPU, from the "all 5 GPUs bidirectional" scenario in `target
 | 61:00.0 | 4,655 | 4,741 / 4,615 | +1.85 % | −0.86 % |
 | 62:00.0 | 4,522 | 4,586 / 4,485 | +1.41 % | −0.82 % |
 
-Overhead from docs/IIO.md for the shipped modes on the same load: `auto` 2.0 %, `exact` 1.8 %, `fast` 2.8 % of one core.
+Overhead from docs/20-amd-pcm-iio-guide.md for the shipped modes on the same load: `auto` 2.0 %, `exact` 1.8 %, `fast` 2.8 % of one core.
 
 Known limits: `auto` needs about 2 s after start, or after a GPU turns bidirectional, before the split is exact; the first samples can be 10–20 % off (the total is still right). A rate jump of more than 2.5× within one field poll can miss a wrap for that interval.
 
@@ -127,5 +127,5 @@ sudo scripts/validation/iio_validate.py     # automated comparison incl. "all 5 
 
 * `src/io/nvml.rs` (`sample_loop`, `field_period`, `minor_share`, constants), `src/io/mod.rs` (`nvml_estimate`, `NVML_TX_READ_OVERHEAD`, `NVML_MINOR_SNAP`), `src/amd-pcm-iio.rs` (`-nvml=`)
 * Commits `012789b` (NVML source), `1c5f41e` (amd-pcm-iio flags), `e88a5d4` (validation harness)
-* [docs/IIO.md § Fusion](IIO.md#fusion), [docs/IIO.md § Overhead](IIO.md#overhead)
+* [docs/20-amd-pcm-iio-guide.md § Fusion](20-amd-pcm-iio-guide.md#fusion), [docs/20-amd-pcm-iio-guide.md § Overhead](20-amd-pcm-iio-guide.md#overhead)
 * [02 · IOMMU counts have no direction](02-iommu-counts-have-no-direction.md), [04 · Idle GPU link downtraining](04-idle-gpu-link-downtraining.md) (capacity used for the poll bound)
