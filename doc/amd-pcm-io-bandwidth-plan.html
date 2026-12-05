@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amd-pcm — CPU↔GPU and CPU↔NIC bandwidth plan</title>
+<style>
+:root{--bg:#0f1419;--card:#171d24;--ink:#e6edf3;--mute:#8b98a5;--line:#2a333d;--a:#4ea1ff;--b:#f0883e;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--mute);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mute);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;line-height:1.35}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.ok{background:#1b3a24;color:var(--ok)}.warn{background:#3a2f12;color:var(--warn)}.bad{background:#3d1a1a;color:var(--bad)}.info{background:#14304f;color:var(--a)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.mute{color:var(--mute)}
+svg text{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.phase{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.phase:last-child{border-bottom:0}
+.phase .p{font-weight:700;color:var(--a)}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>amd-pcm: CPU↔GPU and CPU↔NIC bandwidth</h1>
+<p class="sub">Plan · 2026-12-05 · extends amd-pcm (DRAM bandwidth per channel) with PCIe bandwidth per device, in the style of Intel <code>pcm-iio</code></p>
+
+<div class="kpis">
+  <div class="kpi"><b>±2.2%</b><span>worst error, IOMMU-derived vs measured GPU copy rate (spike, 4 cases)</span></div>
+  <div class="kpi"><b>0.003%</b><span>cross-talk between two GPUs on the same root complex</span></div>
+  <div class="kpi"><b>8</b><span>counters per IOMMU (2 banks × 4): enough for per-device filters</span></div>
+  <div class="kpi"><b>~5 wk</b><span>estimated effort, 7 phases, one new binary <code>amd-pcm-iio</code></span></div>
+</div>
+
+<h2>1. Goal</h2>
+<div class="card">
+<ul>
+<li><b>CPU↔GPU bandwidth per GPU</b>: host-to-device (H2D) and device-to-host (D2H) in MB/s, one row per GPU, for any number of GPUs.</li>
+<li><b>CPU↔NIC bandwidth per NIC</b>: DMA in and out of host memory for each network adapter (Ethernet and RDMA/InfiniBand).</li>
+<li>Totals per PCIe root complex and per socket, with each device's link capacity (generation × width) so saturation is visible.</li>
+<li>Same outputs as the existing tools: console, CSV, JSON, Prometheus metrics in <code>amd-pcm-sensor-server</code>, and the Grafana dashboard.</li>
+<li>Works without vendor SDKs. NVIDIA/AMD GPU libraries are loaded at runtime when present, and never required at build time.</li>
+</ul>
+</div>
+
+<h2>2. Feasibility spike (done today on the dev box)</h2>
+<p>Test host: Threadripper PRO 5965WX (Zen 3), 5 NVIDIA GPUs (1× RTX 4090, 4× RTX A3000), 2-port Intel X550, IOMMU in translated mode. Load: a pinned-memory <code>cudaMemcpy</code> loop of 256 MiB × 8 per iteration. Counts came from <code>perf stat</code> on <code>amd_iommu_N/mem_trans_total,devid=&lt;BDF&gt;/</code> over a 2-second steady-state window.</p>
+
+<div class="card">
+<h3>Result: IOMMU translation counts × request size equal the copy bandwidth</h3>
+<svg viewBox="0 0 1000 300" width="100%" role="img" aria-label="Measured versus IOMMU-derived bandwidth">
+  <line x1="200" y1="30" x2="200" y2="250" stroke="#2a333d"/>
+  <g font-size="12" fill="#8b98a5">
+    <line x1="200" y1="250" x2="940" y2="250" stroke="#2a333d"/>
+    <text x="200" y="268" text-anchor="middle">0</text>
+    <text x="347" y="268" text-anchor="middle">5</text>
+    <text x="494" y="268" text-anchor="middle">10</text>
+    <text x="641" y="268" text-anchor="middle">15</text>
+    <text x="788" y="268" text-anchor="middle">20</text>
+    <text x="935" y="268" text-anchor="middle">25 GB/s</text>
+    <line x1="347" y1="30" x2="347" y2="250" stroke="#20272f"/><line x1="494" y1="30" x2="494" y2="250" stroke="#20272f"/><line x1="641" y1="30" x2="641" y2="250" stroke="#20272f"/><line x1="788" y1="30" x2="788" y2="250" stroke="#20272f"/>
+  </g>
+  <g font-size="13" fill="#e6edf3">
+    <text x="190" y="62" text-anchor="end">4090 H2D (alone)</text>
+    <text x="190" y="117" text-anchor="end">A3000 D2H (alone)</text>
+    <text x="190" y="172" text-anchor="end">4090 H2D (concurrent)</text>
+    <text x="190" y="227" text-anchor="end">A3000 D2H (concurrent)</text>
+  </g>
+  <!-- scale: 29.4 px per GB/s -->
+  <rect x="200" y="42" width="717" height="16" fill="#4ea1ff"/><text x="922" y="55" font-size="12" fill="#e6edf3">24.39</text>
+  <rect x="200" y="60" width="718" height="16" fill="#f0883e"/><text x="923" y="73" font-size="12" fill="#e6edf3">24.43</text>
+  <rect x="200" y="97" width="745" height="16" fill="#4ea1ff"/><text x="948" y="110" font-size="12" fill="#e6edf3">25.34</text>
+  <rect x="200" y="115" width="749" height="16" fill="#f0883e"/><text x="952" y="128" font-size="12" fill="#e6edf3">25.48</text>
+  <rect x="200" y="152" width="521" height="16" fill="#4ea1ff"/><text x="726" y="165" font-size="12" fill="#e6edf3">17.71</text>
+  <rect x="200" y="170" width="532" height="16" fill="#f0883e"/><text x="737" y="183" font-size="12" fill="#e6edf3">18.08</text>
+  <rect x="200" y="207" width="512" height="16" fill="#4ea1ff"/><text x="717" y="220" font-size="12" fill="#e6edf3">17.40</text>
+  <rect x="200" y="225" width="523" height="16" fill="#f0883e"/><text x="728" y="238" font-size="12" fill="#e6edf3">17.78</text>
+</svg>
+<p class="mute" style="margin:4px 0 0"><span class="tag info">blue</span> measured by the CUDA benchmark &nbsp; <span class="tag" style="background:#3a2412;color:#f0883e">orange</span> IOMMU count × bytes per request</p>
+<table style="margin-top:10px">
+<tr><th>Case</th><th>Device (BDF)</th><th class="n">IOMMU count / 2 s</th><th class="n">× bytes</th><th class="n">IOMMU GB/s</th><th class="n">Bench GB/s</th><th class="n">Diff</th></tr>
+<tr><td>H2D alone</td><td>RTX 4090 (41:00.0)</td><td class="n">381,742,789</td><td class="n">128</td><td class="n">24.43</td><td class="n">24.39</td><td class="n">+0.2%</td></tr>
+<tr><td>D2H alone</td><td>A3000 (42:00.0)</td><td class="n">796,218,880</td><td class="n">64</td><td class="n">25.48</td><td class="n">25.34</td><td class="n">+0.6%</td></tr>
+<tr><td>H2D concurrent</td><td>RTX 4090 (41:00.0)</td><td class="n">282,540,052</td><td class="n">128</td><td class="n">18.08</td><td class="n">17.71</td><td class="n">+2.1%</td></tr>
+<tr><td>D2H concurrent</td><td>A3000 (42:00.0)</td><td class="n">555,554,237</td><td class="n">64</td><td class="n">17.78</td><td class="n">17.40</td><td class="n">+2.2%</td></tr>
+<tr><td>Cross-talk</td><td>42:00.0 filter while only 41 runs</td><td class="n">11,972</td><td class="n">—</td><td class="n">≈0</td><td class="n">0</td><td class="n">0.003%</td></tr>
+</table>
+<p class="mute">The concurrent cases read about 2% high because the benchmark's figure averages in its own start-up and shutdown, while the perf window covers only the steady state. Phase 6 will use the same windowed plateau method as the DRAM accuracy test.</p>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h3>What the spike established</h3>
+<ul>
+<li><code>amd_iommu_N</code> (Linux <code>perf/amd_iommu</code>) counts the DMA translations of <b>one PCI device</b> with <code>devid=bus&lt;&lt;8|devfn</code>.</li>
+<li>Bytes per translation on this box: <b>128 B</b> when the device reads host memory (H2D), <b>64 B</b> when it writes (D2H).</li>
+<li><code>amd_iommu_N</code> ↔ <code>/sys/class/iommu/ivhdN</code> ↔ one root complex. Here: 0→<code>pci0000:60</code>, 1→<code>:40</code>, 2→<code>:20</code> (NICs), 3→<code>:00</code>.</li>
+<li>NVML <code>nvmlDeviceGetPcieThroughput</code> gives the direction. During 4090 H2D it reported RX 25.6 GB/s and TX 2.2 GB/s. Those figures include TLP overhead and read-request traffic.</li>
+</ul>
+</div>
+<div class="card">
+<h3>What it did not establish</h3>
+<ul>
+<li><span class="tag warn">gap</span> <code>mem_trans_total</code> has <b>no direction</b>. It counts reads plus writes together.</li>
+<li><span class="tag warn">gap</span> NIC traffic was not tested: both X550 ports have no link.</li>
+<li><span class="tag warn">gap</span> IOMMU in passthrough (<code>iommu=pt</code>) or off: counts may move to <code>mem_pass_*</code> or vanish.</li>
+<li><span class="tag warn">gap</span> CPU-initiated MMIO (stores to a GPU BAR, NIC doorbells) does not pass the IOMMU and is not counted.</li>
+<li><span class="tag warn">gap</span> GPU↔GPU peer-to-peer under a PCIe switch never reaches the CPU. This is correct for "CPU↔GPU", but it must be labelled.</li>
+</ul>
+</div>
+</div>
+
+<h2>3. Topology of the test box (as the tool will discover it)</h2>
+<div class="card">
+<svg viewBox="0 0 980 270" width="100%" role="img" aria-label="Root complexes and devices">
+  <rect x="330" y="10" width="320" height="44" rx="8" fill="#14304f" stroke="#4ea1ff"/>
+  <text x="490" y="30" text-anchor="middle" fill="#e6edf3" font-size="14" font-weight="600">Threadripper PRO 5965WX · Data Fabric</text>
+  <text x="490" y="47" text-anchor="middle" fill="#8b98a5" font-size="12">DRAM UMC 0/3/5/6 · already monitored by amd-pcm-memory</text>
+  <g stroke="#2a333d" stroke-width="2"><line x1="490" y1="54" x2="125" y2="90"/><line x1="490" y1="54" x2="368" y2="90"/><line x1="490" y1="54" x2="611" y2="90"/><line x1="490" y1="54" x2="854" y2="90"/></g>
+  <g font-size="13">
+    <rect x="20" y="90" width="210" height="52" rx="8" fill="#171d24" stroke="#f0883e"/><text x="125" y="111" text-anchor="middle" fill="#e6edf3" font-weight="600">pci0000:00 · amd_iommu_3</text><text x="125" y="129" text-anchor="middle" fill="#8b98a5" font-size="12">ivhd3</text>
+    <rect x="263" y="90" width="210" height="52" rx="8" fill="#171d24" stroke="#f0883e"/><text x="368" y="111" text-anchor="middle" fill="#e6edf3" font-weight="600">pci0000:20 · amd_iommu_2</text><text x="368" y="129" text-anchor="middle" fill="#8b98a5" font-size="12">ivhd2</text>
+    <rect x="506" y="90" width="210" height="52" rx="8" fill="#171d24" stroke="#f0883e"/><text x="611" y="111" text-anchor="middle" fill="#e6edf3" font-weight="600">pci0000:40 · amd_iommu_1</text><text x="611" y="129" text-anchor="middle" fill="#8b98a5" font-size="12">ivhd1</text>
+    <rect x="749" y="90" width="210" height="52" rx="8" fill="#171d24" stroke="#f0883e"/><text x="854" y="111" text-anchor="middle" fill="#e6edf3" font-weight="600">pci0000:60 · amd_iommu_0</text><text x="854" y="129" text-anchor="middle" fill="#8b98a5" font-size="12">ivhd0</text>
+  </g>
+  <g stroke="#2a333d" stroke-width="2"><line x1="125" y1="142" x2="125" y2="170"/><line x1="368" y1="142" x2="368" y2="170"/><line x1="611" y1="142" x2="560" y2="170"/><line x1="611" y1="142" x2="664" y2="170"/><line x1="854" y1="142" x2="803" y2="170"/><line x1="854" y1="142" x2="907" y2="170"/></g>
+  <g font-size="12">
+    <rect x="45" y="170" width="160" height="62" rx="6" fill="#1b3a24" stroke="#3fb950"/><text x="125" y="190" text-anchor="middle" fill="#e6edf3" font-weight="600">GPU 01:00.0</text><text x="125" y="206" text-anchor="middle" fill="#8b98a5">RTX A3000</text><text x="125" y="222" text-anchor="middle" fill="#8b98a5">Gen4 x16 · 31.5 GB/s</text>
+    <rect x="288" y="170" width="160" height="62" rx="6" fill="#3a2f12" stroke="#d29922"/><text x="368" y="190" text-anchor="middle" fill="#e6edf3" font-weight="600">NIC 24:00.0 / .1</text><text x="368" y="206" text-anchor="middle" fill="#8b98a5">Intel X550 · 2×10 GbE</text><text x="368" y="222" text-anchor="middle" fill="#8b98a5">+ Wi-Fi 25:00.0</text>
+    <rect x="490" y="170" width="140" height="62" rx="6" fill="#1b3a24" stroke="#3fb950"/><text x="560" y="190" text-anchor="middle" fill="#e6edf3" font-weight="600">GPU 41:00.0</text><text x="560" y="206" text-anchor="middle" fill="#8b98a5">RTX 4090</text><text x="560" y="222" text-anchor="middle" fill="#8b98a5">Gen4 x16</text>
+    <rect x="640" y="170" width="140" height="62" rx="6" fill="#1b3a24" stroke="#3fb950"/><text x="710" y="190" text-anchor="middle" fill="#e6edf3" font-weight="600">GPU 42:00.0</text><text x="710" y="206" text-anchor="middle" fill="#8b98a5">RTX A3000</text><text x="710" y="222" text-anchor="middle" fill="#8b98a5">Gen4 x16</text>
+    <rect x="790" y="170" width="85" height="62" rx="6" fill="#1b3a24" stroke="#3fb950"/><text x="832" y="195" text-anchor="middle" fill="#e6edf3" font-weight="600">61:00.0</text><text x="832" y="213" text-anchor="middle" fill="#8b98a5">A3000</text>
+    <rect x="882" y="170" width="85" height="62" rx="6" fill="#1b3a24" stroke="#3fb950"/><text x="924" y="195" text-anchor="middle" fill="#e6edf3" font-weight="600">62:00.0</text><text x="924" y="213" text-anchor="middle" fill="#8b98a5">A3000</text>
+  </g>
+  <text x="490" y="262" text-anchor="middle" fill="#8b98a5" font-size="12">Green = validated in the spike · amber = discovered, not traffic-tested (no link)</text>
+</svg>
+<p class="mute">Discovery is all sysfs: PCI class codes <code>0x03xx</code> (display), <code>0x12xx</code> (accelerator), <code>0x02xx</code> (network, including <code>0x0207</code> InfiniBand); the root complex from the device path; the IOMMU from <code>/sys/class/iommu/ivhd*/devices</code>; link speed and width from <code>current_link_speed</code>/<code>current_link_width</code> and the <code>max_</code> pair; NUMA node; netdev and RDMA names. Device functions such as GPU audio (<code>.1</code>) are folded into their parent device.</p>
+</div>
+
+<h2>4. Data sources: three layers, fused</h2>
+<div class="card">
+<table>
+<tr><th>Layer</th><th>Source</th><th>Gives</th><th>Direction</th><th>Coverage</th><th>Status</th></tr>
+<tr><td><b>A · CPU side</b><br><span class="mute">vendor-neutral</span></td><td><code>amd_iommu_N</code> perf PMU, <code>mem_trans_total</code> with <code>devid</code> filter; root-complex total without filter</td><td>DMA requests per device → bytes</td><td>No (reads + writes together)</td><td>Any PCIe device behind a translating IOMMU, any vendor</td><td><span class="tag ok">validated</span></td></tr>
+<tr><td rowspan="3"><b>B · Device side</b><br><span class="mute">per vendor, loaded at runtime</span></td><td>NVIDIA NVML via <code>dlopen("libnvidia-ml.so.1")</code>: PCIe TX/RX throughput and the cumulative PCIe byte field counters where the driver has them</td><td>Bytes/s per GPU</td><td>Yes</td><td>NVIDIA GPUs</td><td><span class="tag ok">probed</span></td></tr>
+<tr><td>AMD GPU: <code>amdgpu</code> sysfs <code>pcie_bw</code>; <code>libamd_smi</code> PCIe throughput when installed</td><td>Packets or bytes per GPU</td><td>Yes</td><td>Radeon / Instinct</td><td><span class="tag warn">to test</span></td></tr>
+<tr><td>NIC: <code>/sys/class/net/*/statistics/{rx,tx}_bytes</code>; RDMA <code>/sys/class/infiniband/*/ports/*/counters/port_{rcv,xmit}_data</code> (× 4 B); driver extras via ethtool ioctl (e.g. mlx5 PCIe counters)</td><td>Wire bytes per port</td><td>Yes</td><td>Every NIC with a driver</td><td><span class="tag warn">to test</span></td></tr>
+<tr><td><b>C · Fabric</b><br><span class="mute">research</span></td><td><code>amd_df</code> events on IO-master (IOM/IOHC) instances, the way AMD uProf reports PCIe bandwidth per quadrant</td><td>Read/write bytes per root complex</td><td>Yes</td><td>Zen 2/3 (amd_df), Zen 4/5 (to study)</td><td><span class="tag bad">unknown encodings</span></td></tr>
+</table>
+<h3>Fusion rule per device and interval</h3>
+<pre>C        = IOMMU requests (layer A)              bytes_A = 128·R + 64·W,  R + W = C
+f_h2d    = device-side H2D share (layer B, or C)  e.g. NVML rx / (rx + tx), NIC tx / (rx + tx)
+R        = C · f_h2d·64 / (128 − 64·f_h2d)    →  solve, report H2D = 128·R, D2H = 64·W
+
+no layer B / C   →  show requests/s and a bytes range [64·C, 128·C]; never invent a direction
+no layer A       →  show layer B alone, marked "device-reported"
+A and B disagree by more than 15%  →  flag the row (e.g. P2P traffic, MMIO, IOMMU passthrough)</pre>
+<p class="mute">Bytes per request (128/64) is calibrated per device at start-up from sysfs Max Read Request Size and Max Payload Size where readable, and can be overridden with <code>--io-bpr=read:128,write:64</code>. Phase 0 confirms whether it tracks MRRS/MPS or is fixed by the IOMMU.</p>
+<p class="mute">Why "H2D" = device reads: a GPU or NIC moves host data out of DRAM by issuing reads (H2D, NIC transmit) and moves data in by issuing writes (D2H, NIC receive). For NICs the table therefore shows <b>CPU→NIC = TX</b> and <b>NIC→CPU = RX</b>.</p>
+</div>
+
+<h2>5. Architecture and new code</h2>
+<div class="card">
+<pre>src/
+  pcie.rs                  NEW  device discovery: class, BDF, root complex, IOMMU unit, link gen/width, NUMA, netdev/RDMA names
+  io/mod.rs                NEW  trait IoSource { devices(), read() -&gt; Vec&lt;IoReading&gt; }, fusion, IoSnapshot
+  io/iommu.rs              NEW  perf amd_iommu_N, per-device devid counters, 8-counter budget, multiplexing, 48-bit wrap
+  io/nvml.rs               NEW  dlopen NVML, PCI-BDF ↔ handle map, throughput + byte counters
+  io/amdgpu.rs             NEW  sysfs pcie_bw / amd-smi (dlopen)
+  io/netdev.rs             NEW  netdev + RDMA counters
+  io/df_io.rs              LATER layer C, behind --io-df once encodings are verified
+  render/iio.rs            NEW  pcm-iio-style console table, CSV, JSON
+  amd-pcm-iio.rs           NEW  binary: amd-pcm-iio [-i=N] [-csv] [-json] [-gpu] [-nic] [-dev=BDF,...] [-- cmd]
+  collector.rs             EXT  optional IoSnapshot in Metrics, so the sensor server serves it too
+  server.rs                EXT  /metrics, /persecond, /inventory gain the io section; dashboard page gains a PCIe panel
+scripts/grafana/…          EXT  PCIe-per-device and per-root-complex panels
+examples/gpu_copy.cu       NEW  H2D/D2H/bidirectional load (optional nvcc), examples/nic_load.sh (iperf3 wrapper)</pre>
+<p>Dependencies: <code>libloading</code> for NVML and amd-smi (no CUDA or ROCm at build time). The IOMMU and netdev paths reuse the existing <code>pmu.rs</code> perf wrapper and its field-format encoder (<code>devid</code>, <code>devid_mask</code> sit in <code>config1</code>).</p>
+</div>
+
+<h2>6. User interface</h2>
+<div class="card">
+<h3><code>amd-pcm-iio</code> console (refreshes every interval, like pcm-iio and amd-pcm-memory)</h3>
+<pre>|-------------------------------------------------------------------------------------------------|
+| amd-pcm-iio  ·  Threadripper PRO 5965WX  ·  interval 1.00 s  ·  sources: IOMMU + NVML + netdev   |
+|-------------------------------------------------------------------------------------------------|
+| Device                 BDF       RC    Link     CPU→Dev MB/s  Dev→CPU MB/s   Total   Link%  Src  |
+|-------------------------------------------------------------------------------------------------|
+| GPU0 RTX A3000         01:00.0   00    G4x16          0.0           0.1        0.1    0%   I+N  |
+| GPU1 RTX 4090          41:00.0   40    G4x16      24390.2          12.4    24402.6   77%   I+N  |
+| GPU2 RTX A3000         42:00.0   40    G4x16          3.1       25340.8    25343.9   80%   I+N  |
+| GPU3 RTX A3000         61:00.0   60    G4x16          0.0           0.0        0.0    0%   I+N  |
+| GPU4 RTX A3000         62:00.0   60    G4x16          0.0           0.0        0.0    0%   I+N  |
+| NIC  enp36s0f0 X550    24:00.0   20    G3x4         118.0         941.3     1059.3   27%   I+D  |
+| NIC  enp36s0f1 X550    24:00.1   20    G3x4           0.0           0.0        0.0    0%   I+D  |
+|-------------------------------------------------------------------------------------------------|
+| RC 00   GPU 0.0 / 0.1          RC 20   NIC 118.0 / 941.3                                         |
+| RC 40   GPU 24393.3 / 25353.2  RC 60   GPU 0.0 / 0.0                                             |
+|-------------------------------------------------------------------------------------------------|
+| CPU↔GPU total: 49746.6 MB/s       CPU↔NIC total: 1059.3 MB/s       DRAM (amd-pcm-memory): …    |
+|-------------------------------------------------------------------------------------------------|
+  Src: I = IOMMU (CPU side), N = NVML, D = netdev/RDMA, F = fabric · ! = sources disagree</pre>
+<p class="mute">The figures above are illustrative (the GPU rows reuse the spike's measured rates; the NIC row is invented). Flags: <code>-gpu</code>/<code>-nic</code> filter rows, <code>-dev=41:00.0,24:00.0</code> pins devices, <code>-all</code> shows idle devices, <code>-csv</code>/<code>-json</code> as in amd-pcm-memory, <code>-- cmd</code> runs a program and reports its average. <code>amd-pcm-memory -io</code> appends a compact block with the two totals under the DRAM table.</p>
+
+<h3>Prometheus (sensor server)</h3>
+<pre>amd_pcm_pcie_bytes_total{bdf="0000:41:00.0",kind="gpu",name="NVIDIA GeForce RTX 4090",rc="0000:40",dir="h2d",source="fused"}  1.2e12
+amd_pcm_pcie_bytes_total{…,dir="d2h",…}
+amd_pcm_pcie_requests_total{bdf="…",iommu="amd_iommu_1"}            raw layer A
+amd_pcm_pcie_device_bytes_total{bdf="…",dir="rx|tx",source="nvml|netdev|rdma"}   raw layer B
+amd_pcm_pcie_link_capacity_bytes_per_second{bdf="…"}                 from gen × width
+amd_pcm_pcie_source_disagreement{bdf="…"}  0|1</pre>
+<p class="mute"><code>/persecond</code> and <code>/inventory</code> gain an <code>io</code> object. The built-in dashboard and Grafana get a stacked area chart per device (H2D up, D2H down) and a link-utilisation heatmap.</p>
+</div>
+
+<h2>7. Phases</h2>
+<div class="card">
+<div class="phase"><div class="p">P0<br><span class="mute">3 d</span></div><div><b>Finish the spike.</b> NIC traffic through the IOMMU (iperf3 on a host with a linked NIC, e.g. lab2 if reachable); bytes per request vs MRRS/MPS (change MRRS with <code>setpci</code> on one GPU); behaviour under <code>iommu=pt</code>; the cumulative NVML PCIe byte field counters on driver 610; DF IO event search: sweep <code>amd_df</code> event codes while a known H2D load runs and correlate with NVML, as was done for DRAM read/write. <i>Exit:</i> written findings in <code>doc/PHASE0_IO_FINDINGS.md</code>.</div></div>
+<div class="phase"><div class="p">P1<br><span class="mute">3 d</span></div><div><b><code>pcie.rs</code> discovery.</b> Enumerate devices, root complexes, IOMMU units, links, NUMA, netdev/RDMA names; fold multi-function devices; <code>amd-pcm-iio -topo</code>. Unit tests on captured sysfs trees from this box (and synthetic 8-GPU and dual-socket trees).</div></div>
+<div class="phase"><div class="p">P2<br><span class="mute">4 d</span></div><div><b>Layer A, <code>io/iommu.rs</code>.</b> Per-device counters within the 8-counter budget per IOMMU; when there are more devices than counters, rotate filters each interval and scale, as the MSR backend already does; one unfiltered counter per IOMMU for the root-complex total; detect passthrough/off and degrade cleanly.</div></div>
+<div class="phase"><div class="p">P3<br><span class="mute">4 d</span></div><div><b>Layer B.</b> NVML through <code>libloading</code> (map by PCI bus ID, not CUDA index), amdgpu, netdev, RDMA. Each source is optional and is reported in the header line.</div></div>
+<div class="phase"><div class="p">P4<br><span class="mute">3 d</span></div><div><b>Fusion and sampler.</b> Direction solve, disagreement flags, root-complex/socket rollups, <code>IoSnapshot</code> with a mock source for tests.</div></div>
+<div class="phase"><div class="p">P5<br><span class="mute">4 d</span></div><div><b>UI.</b> <code>amd-pcm-iio</code> binary (console, CSV, JSON, <code>-- cmd</code>); <code>amd-pcm-memory -io</code>; sensor-server metrics, <code>/persecond</code>, dashboard panel, Grafana JSON; systemd/pm2 unchanged (same server).</div></div>
+<div class="phase"><div class="p">P6<br><span class="mute">3 d</span></div><div><b>Validation.</b> <code>examples/gpu_copy.cu</code> on all 5 GPUs: H2D, D2H, bidirectional, all GPUs at once (to find the root-complex ceiling); iperf3 for NICs; plateau-window accuracy target <b>±5%</b> per device and direction; overhead target &lt;1% of one core at 1 s interval. HTML validation report.</div></div>
+<div class="phase"><div class="p">P7<br><span class="mute">2 d</span></div><div><b>Docs and release.</b> README section, <code>doc/IIO.md</code>, CHANGELOG, CI (with mocked sysfs), commits per module.</div></div>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 980 120" width="100%" role="img" aria-label="Timeline">
+  <g font-size="12" fill="#8b98a5"><text x="90" y="112">wk 1</text><text x="260" y="112">wk 2</text><text x="430" y="112">wk 3</text><text x="600" y="112">wk 4</text><text x="770" y="112">wk 5</text></g>
+  <!-- 34 px per day, 5-day weeks start at x=60 -->
+  <g font-size="12" fill="#0f1419" font-weight="600">
+  <rect x="60"  y="10" width="102" height="18" rx="4" fill="#d29922"/><text x="66" y="23">P0 spike</text>
+  <rect x="162" y="10" width="102" height="18" rx="4" fill="#4ea1ff"/><text x="168" y="23">P1 discovery</text>
+  <rect x="264" y="34" width="136" height="18" rx="4" fill="#4ea1ff"/><text x="270" y="47">P2 IOMMU layer</text>
+  <rect x="264" y="58" width="136" height="18" rx="4" fill="#4ea1ff"/><text x="270" y="71">P3 device layer</text>
+  <rect x="400" y="34" width="102" height="18" rx="4" fill="#4ea1ff"/><text x="406" y="47">P4 fusion</text>
+  <rect x="502" y="34" width="136" height="18" rx="4" fill="#3fb950"/><text x="508" y="47">P5 UI + server</text>
+  <rect x="638" y="34" width="102" height="18" rx="4" fill="#3fb950"/><text x="644" y="47">P6 validate</text>
+  <rect x="740" y="34" width="68" height="18" rx="4" fill="#8b98a5"/><text x="746" y="47">P7</text>
+  </g>
+  <line x1="60" y1="92" x2="940" y2="92" stroke="#2a333d"/>
+</svg>
+<p class="mute">P2 and P3 can run in parallel. About 26 working days in total, or about 5 weeks.</p>
+</div>
+
+<h2>8. Risks</h2>
+<div class="card">
+<table>
+<tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+<tr><td>IOMMU off or <code>iommu=pt</code> on production GPU boxes (common for performance)</td><td>Layer A partly or wholly missing</td><td>Test <code>mem_pass_*</code> events in P0; fall back to layer B only, marked in the header; document <code>iommu=on</code>.</td></tr>
+<tr><td>No direction in layer A</td><td>Unknown devices show only a range</td><td>Layer B for known classes; layer C research for a vendor-neutral split.</td></tr>
+<tr><td>Bytes per request differs by device, MRRS/MPS or traffic mix</td><td>Biased bytes</td><td>Calibrate from config space; P6 bidirectional and mixed-size tests; user override.</td></tr>
+<tr><td>More than 8 devices per IOMMU (8-GPU servers behind switches)</td><td>Multiplexing error on bursty loads</td><td>Rotate filters and scale; also report the exact unfiltered root-complex total.</td></tr>
+<tr><td>NVML throughput is a ~20 ms sample, not a counter</td><td>Noisy direction ratio</td><td>Prefer the cumulative byte fields; smooth the ratio over the interval.</td></tr>
+<tr><td>Zen 4/5 and EPYC untested (same blocker as DRAM)</td><td>Unknown IOMMU PMU behaviour</td><td>The <code>amd_iommu</code> PMU is the same driver since Zen 1; still needs bare metal (see the platform test report).</td></tr>
+<tr><td>Permissions</td><td>IOMMU PMU is system-wide only</td><td>Same <code>cap_perfmon</code> setup as today; NVML and sysfs need no privilege.</td></tr>
+</table>
+</div>
+
+<h2>9. Decisions needed</h2>
+<div class="card">
+<ol>
+<li><b>Binary name:</b> a separate <code>amd-pcm-iio</code> (mirrors Intel PCM's <code>pcm-iio</code>; recommended) or only an <code>-io</code> section in <code>amd-pcm-memory</code>. The plan does both, with <code>amd-pcm-iio</code> as the main view.</li>
+<li><b>Layer C (fabric counters):</b> worth up to 3 extra days of reverse-engineering in P0 for a vendor-neutral direction split? Recommended, time-boxed.</li>
+<li><b>NIC test host:</b> the X550 ports here have no link. lab2 (192.168.1.141) would work once SSH key access is set up, or a cable between the two X550 ports for a loopback test.</li>
+</ol>
+</div>
+
+<p class="mute" style="margin-top:30px">Spike commands and raw counts: perf stat on <code>amd_iommu_{0..3}/mem_trans_total[,devid=0xBBDD,devid_mask=0xffff]/</code>, 2 s windows after a 3 s warm-up; load generator <code>h2d.cu</code> (256 MiB pinned, 8 copies per iteration); NVML via ctypes. Driver 610.57.04, kernel 7.0.0-44.</p>
+</main>
+</body>
+</html>
