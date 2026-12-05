@@ -3,6 +3,7 @@ pub mod cli;
 pub mod collector;
 pub mod dmi;
 pub mod events;
+pub mod io;
 pub mod pcie;
 pub mod pmu;
 pub mod render;
